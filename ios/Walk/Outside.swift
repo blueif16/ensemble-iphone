@@ -34,9 +34,10 @@ final class Outside: Walking {
             try w.turnsNoticesOn()
             try w.step("A notification comes about a film", "What is asked, under the name of its chat", on: w.phone, within: 15, state: "notice") { try w.tell("!ring film 1") } why: { $0.lacks("Bee dance", "Does she stay in the middle this time?") }
             // The page of the opened one and its buttons are the app's own (NoticeAnswers/). Where there is nothing but words to give, iOS opens the field at once
-            for (name, title, says, state) in [("film", "Bee dance", ["Does she stay in the middle this time?", "What should change?"], "notice-film"),
+            for (name, title, says, state) in [("command", "Summer promo", ["-movflags", "Allow", "Don't allow"], nil),
+                                               ("film", "Bee dance", ["Does she stay in the middle this time?", "What should change?"], "notice-film"),
                                                ("question", "Title ideas", ["Which title should I set on the poster?", "Low Water", "The Last Ferry", "Slack Tide"], "notice-question"),
-                                               ("permission", "Summer promo", ["winget install ffmpeg", "Allow", "Don't allow"], "notice-permission")] {
+                                               ("permission", "Summer promo", ["winget install ffmpeg", "Allow", "Don't allow"], "notice-permission")] as [(String, String, [String], String?)] {
                 XCUIDevice.shared.press(.home)
                 w.app.activate()
                 try w.step("Another one comes, and one holds it", "It opens, with all that is asked and what one can answer", on: w.phone, within: 12, state: state) {
@@ -46,17 +47,17 @@ final class Outside: Walking {
                     w.rest(1.5)
                 } why: { s in says.first { !s.has($0) && !w.offers($0) }.map { "“\($0)” isn't there" } }
             }
-            // On its side the phone has no room for all that is asked, and what one hasn't seen one can't allow
+            // On its side the phone has no room for all of the longer command, and what one hasn't seen one can't allow
             XCUIDevice.shared.press(.home)
             w.app.activate()
-            try w.step("The phone lies on its side, and the same comes", "It can be refused there, and not allowed", on: w.phone, within: 12) {
+            try w.step("The phone lies on its side, and the longer command comes", "It says that it goes on, and can be refused there and not allowed", on: w.phone, within: 12) {
                 XCUIDevice.shared.orientation = .landscapeLeft
                 w.rest(1)
-                try w.tell("!ring permission 1")
+                try w.tell("!ring command 1")
                 guard let one = w.banner("Summer promo") else { throw Trouble("no notification came") }
                 one.press(forDuration: 1.5)
                 w.rest(2.5)
-            } why: { _ in w.offers("Don't allow") ? w.offers("Allow") ? "“Allow” is there" : nil : "“Don't allow” isn't there" }
+            } why: { s in s.lacks("The command is longer than what fits here") ?? (w.offers("Don't allow") ? w.offers("Allow") ? "“Allow” is there" : nil : "“Don't allow” isn't there") }
             XCUIDevice.shared.orientation = .portrait
             XCUIDevice.shared.press(.home)
             w.app.activate()

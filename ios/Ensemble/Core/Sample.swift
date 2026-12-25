@@ -350,6 +350,10 @@ enum Sample {
         "permission": notice("Summer promo", "I'd like to install FFmpeg to join the clips.\nwinget install ffmpeg", .chat("\(studio)/summer"), [
             "kind": "permission", "chat": "summer", "item": "p1", "said": 1, "choices": [["id": "accept", "words": "Allow"], ["id": "decline", "words": "Don't allow"]],
         ]),
+        // Whole on a phone that stands upright, and too long for one on its side
+        "command": notice("Summer promo", "I'd like to join the clips.\nffmpeg -framerate 30 -i clips/list.txt -i sound/summer-v2.wav -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -metadata title=\"Summer promo\" out/summer-promo-1920x1080.mp4", .chat("\(studio)/summer"), [
+            "kind": "permission", "chat": "summer", "item": "p1", "said": 1, "choices": [["id": "accept", "words": "Allow"], ["id": "decline", "words": "Don't allow"]],
+        ]),
     ]
     private static func notice(_ title: String, _ words: String, _ way: Way, _ answer: JSON) -> JSON {
         var answer = answer
