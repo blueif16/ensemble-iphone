@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Uses the app as a person does, and writes down how it went: what was pressed, whether what a person expects then was there, and a picture. It runs in a
