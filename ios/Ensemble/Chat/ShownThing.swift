@@ -73,7 +73,7 @@ private struct ShownFilm: View {
             } else {
                 Button { plays(poster) } label: { face }
                     .matchedTransitionSource(id: "film", in: space) { $0.clipShape(RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)) }
-                    .cover($full, from: "film", in: space) { if let film { FilmFull(film: film, poster: poster) { full = false } } }
+                    .cover($full, from: "film", in: space) { if let film { FilmFull(film: film, poster: poster) { full = false }.onDisappear { if full { film.rest() } } } }
                     .onChange(of: full) { if !full { film?.rest() } }
             }
         }

@@ -46,13 +46,14 @@ struct ChatScreen: View {
 
     private func toEnd() { withAnimation(still ? nil : .settle) { to.scrollTo(edge: .bottom) } }
 
-    /// The answer to the question that stands there, else a message; with nothing written and nothing added, Stop
-    private func send() {
+    /// The answer to `asked`, else a message; with nothing written and nothing added, Stop. The page may be gone by then, and its box doesn't tell the phone any more
+    private func send(_ asked: Question?) {
         let said = draft.said, topic = phone.chat(id), hasFiles = !phone.parcels.of("with:\(id)").isEmpty
         if said.isEmpty, !hasFiles { return stop(topic) }
         draft.words = ""
-        if !hasFiles, let question = phone.answers(in: topic) {
-            phone.answer(question, [question.id: Given(words: said)], in: id)
+        phone.keep[typed: "draft:\(id)"] = nil
+        if !hasFiles, let asked {
+            phone.answer(asked, [asked.id: Given(words: said)], in: id)
             draft.sent += 1
         } else { tell(said, pressed: false) }
         toEnd()

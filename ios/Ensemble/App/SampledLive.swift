@@ -1,5 +1,6 @@
 #if DEBUG && os(iOS)
 @preconcurrency import ActivityKit
+import Foundation
 
 /// The lock screen of a simulator, without Apple between: nobody is asked for an address, and what a computer would send there the app puts there itself
 /// (Sampled.swift)

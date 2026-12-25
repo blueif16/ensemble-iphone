@@ -7,7 +7,7 @@ import Foundation
 @Observable
 final class Parcels {
     private(set) var all: [String: Parcel] = [:]
-    /// What stands in a message that isn't sent yet, by the name its files have in `Keep`: `with:CHAT`, `with:new`
+    /// What stands in a message that isn't sent yet, by the name its files have in `Keep`: `with:CHAT`, `with:new`, `with:WORKFLOW`
     private var chosen: [String: [String]] = [:]
     /// The service takes no more from these devices today. It goes on by itself
     private(set) var isUsedUp = false

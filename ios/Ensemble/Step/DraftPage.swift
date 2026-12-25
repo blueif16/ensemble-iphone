@@ -126,7 +126,7 @@ private struct DraftFilm: View {
                 if !tight { FilmTime(film: film).padding(.bottom, 6) }
             }
         }
-        .cover($full, from: "film", in: space) { if let film { FilmFull(film: film, poster: desk.face, desk: desk) { full = false } } }
+        .cover($full, from: "film", in: space) { if let film { FilmFull(film: film, poster: desk.face, desk: desk) { full = false }.onDisappear { if full { film.rest() } } } }
         .onAppear(perform: begin)
         .onDisappear { if !full { film?.rest() } }
     }

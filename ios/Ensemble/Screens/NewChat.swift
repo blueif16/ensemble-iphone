@@ -24,10 +24,14 @@ struct NewChatScreen: View {
     init(project: String? = nil, run: String? = nil) {
         _project = State(initialValue: project)
         _picked = State(initialValue: run)
+        own = run ?? "new"
     }
 
+    /// What is written and added here is kept under this: for a workflow it is what that one is to do, and never stands in another's
+    private let own: String
+    private var kept: String { "draft:\(own)" }
     /// Its photos and files, as in `Parcels`
-    private static let with = "with:new"
+    private var added: String { "with:\(own)" }
 
     private var at: Computer { on ?? (open?.live == true ? open! : phone.any) }
 
@@ -37,9 +41,9 @@ struct NewChatScreen: View {
             if !phone.account.may { Text(W.onlyLook).type(.body).foregroundStyle(.ink2).padding(.horizontal, Space.edge).padding(.top, 20) } else if let sent {
                 OnItsWay(entry: phone.outbox.list.first { $0.id == sent.id } ?? sent, back: takeBack)
             } else {
-                Writes(draft: draft, prompt: picked == nil ? W.ask : W.aboutWhat, writes: $writes)
-                ChosenFiles(draft: Self.with, computer: its, large: true).padding(.top, 16)
-                if picked == nil, !phone.workflows.isEmpty, phone.parcels.of(Self.with).isEmpty { Starts(draft: draft, flows: flows) }
+                Writes(draft: draft, kept: kept, prompt: picked == nil ? W.ask : W.aboutWhat, writes: $writes)
+                ChosenFiles(draft: added, computer: its, large: true).padding(.top, 16)
+                if picked == nil, !phone.workflows.isEmpty, phone.parcels.of(added).isEmpty { Starts(draft: draft, flows: flows) }
             }
         }
         .topBar(phone.workflows.first { $0.id == picked }?.title ?? W.newChat)
@@ -47,17 +51,16 @@ struct NewChatScreen: View {
         .watching(.chats, .machine, .projects, .workflows)
         .onAppear {
             if on == nil, let from = project ?? picked { on = phone.whose(from) }
-            draft.words = phone.keep[typed: "draft:new"]?.string ?? ""
+            draft.words = phone.keep[typed: kept]?.string ?? ""
             ways.begins = at
             writes = phone.account.may && !ways.speaks
-            saying.writes { [draft] in draft.words } write: { [draft] in draft.words = $0 } keep: { [phone] in phone.keep[typed: "draft:new"] = .string($0) }
+            saying.writes { [draft] in draft.words } write: { [draft] in draft.words = $0 } keep: { [phone, kept] in phone.keep[typed: kept] = .string($0) }
             saying.keepsRunningAny()
         }
         // The keyboard goes once no finger is on the button, which would move away under it
         .onChange(of: saying.stays) { if saying.stays { writes = false } }
         .speaks(saying, hold: W.holdHere) { writes = true }
         .beginsSpeaking(saying) { writes = phone.account.may }
-        .onDisappear { ways.begins = nil }
         .onChange(of: its.id, initial: true) { (open, ways.begins) = (its, its) }
         // It isn't one of the person's any more
         .onChange(of: on?.listed) { if on?.listed == false { (on, agent, project, picked) = (nil, nil, nil, nil) } }
@@ -72,7 +75,7 @@ struct NewChatScreen: View {
     // ---------- what is picked, and the button that starts it ----------
 
     private func picks(_ its: Computer) -> some View {
-        let speaks = saying.can && (draft.said.isEmpty || saying.now != nil), hasFiles = !phone.parcels.of(Self.with).isEmpty
+        let speaks = saying.can && (draft.said.isEmpty || saying.now != nil), hasFiles = !phone.parcels.of(added).isEmpty
         // The microphone and the button that starts it stand there both: the agent is its mark alone
         let tight = speaks && hasFiles && saying.now == nil
         return VStack(alignment: .leading, spacing: 6) {
@@ -80,7 +83,7 @@ struct NewChatScreen: View {
             // A workflow is on its computer, brings its agents and starts a project of its own
             if picked == nil, phone.computers.count > 1 { computer(its).givesWay(to: saying) }
             HStack(alignment: .bottom, spacing: 6) {
-                if !phone.parcels.isOff { AddFiles(draft: Self.with, computer: its, washed: true).givesWay(to: saying).layoutPriority(2) }
+                if !phone.parcels.isOff { AddFiles(draft: added, computer: its, washed: true).givesWay(to: saying).layoutPriority(2) }
                 if picked == nil {
                     if text.isAccessibilitySize { VStack(alignment: .leading, spacing: 6) { who(its, tight: tight); place(its) }.givesWay(to: saying) } else {
                         who(its, tight: tight).givesWay(to: saying).layoutPriority(1)
@@ -134,7 +137,7 @@ struct NewChatScreen: View {
 
     /// Photos can say it all to an agent, but not to a workflow
     private func canStart(_ its: Computer) -> Bool {
-        !(draft.said.isEmpty && (picked != nil || phone.parcels.of(Self.with).isEmpty)) && phone.parcels.objects(Self.with, for: its) == nil
+        !(draft.said.isEmpty && (picked != nil || phone.parcels.of(added).isEmpty)) && phone.parcels.objects(added, for: its) == nil
     }
 
     private func start() {
@@ -142,24 +145,24 @@ struct NewChatScreen: View {
         guard canStart(its), sent == nil else { return }
         if let picked {
             let with: JSON = ["workflow": .string(picked), "words": .string(said)]
-            sent = phone.outbox.put("workflow.run", with, files: phone.parcels.take(Self.with, for: phone.whose(command: with)))
+            sent = phone.outbox.put("workflow.run", with, files: phone.parcels.take(added, for: phone.whose(command: with)))
         } else {
             var with: JSON = ["words": .string(said)]
             if let project { with["project"] = .string(project) }
             if let agent, phone.agents(of: its).contains(where: { $0.id == agent }) { with["agent"] = .string(agent) }
-            let files = phone.parcels.take(Self.with, for: its)
+            let files = phone.parcels.take(added, for: its)
             sent = phone.outbox.put("chat.new", with, of: its, said: said.isEmpty ? W.n(files.count, "file") : nil, files: files)
         }
         draft.words = ""
-        phone.keep[typed: "draft:new"] = nil
+        phone.keep[typed: kept] = nil
     }
 
     private func takeBack() {
         guard let entry = sent else { return }
-        if let files = entry.files { phone.parcels.again(files, in: Self.with) }
+        if let files = entry.files { phone.parcels.again(files, in: added) }
         phone.outbox.drop(entry.id)
         draft.again(entry.with["words"]?.string ?? "")
-        phone.keep[typed: "draft:new"] = .string(draft.words)
+        phone.keep[typed: kept] = .string(draft.words)
         sent = nil
         Task { writes = true } // the field is there only then
     }
@@ -168,6 +171,7 @@ struct NewChatScreen: View {
 /// What it is about, in the letters of a title. It is kept on the phone with every letter
 private struct Writes: View {
     @Bindable var draft: Draft
+    let kept: String
     let prompt: String
     var writes: FocusState<Bool>.Binding
     @Environment(Phone.self) private var phone
@@ -176,7 +180,7 @@ private struct Writes: View {
         TextField(prompt, text: $draft.words, prompt: Text(prompt).foregroundStyle(.ink3), axis: .vertical)
             .textFieldStyle(.plain).lineLimit(1...6).type(.title).foregroundStyle(.ink).tint(.you).focused(writes)
             .padding(.horizontal, Space.edge).padding(.top, 20)
-            .onChange(of: draft.words) { phone.keep[typed: "draft:new"] = draft.words.isEmpty ? nil : .string(draft.words) }
+            .onChange(of: draft.words) { phone.keep[typed: kept] = draft.words.isEmpty ? nil : .string(draft.words) }
     }
 }
 

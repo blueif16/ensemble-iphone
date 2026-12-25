@@ -29,7 +29,7 @@ final class StepDesk {
     private(set) var gone = false
     private(set) var problem: String?
     /// What they say instead of typing it, while the film goes on (Say/SaysNote.swift)
-    let saying = Saying()
+    let saying: Saying
 
     @ObservationIgnored private var opened = false
     /// Where a film goes on when the person changes from one draft to another
@@ -49,12 +49,12 @@ final class StepDesk {
         saying.keepsRunning(film)
     }
 
-    init(_ phone: Phone, chat: String, step: String) {
-        (self.phone, self.chat, id, review) = (phone, chat, step, nil)
+    init(_ phone: Phone, chat: String, step: String, saying: Saying = Saying()) {
+        (self.phone, self.chat, id, review, self.saying) = (phone, chat, step, nil, saying)
         saying.goes = { [weak self] in self?.says() }
     }
     init(_ phone: Phone, review: Review, id: String) {
-        (self.phone, chat, self.id, self.review) = (phone, review.thread_id ?? "", id, review)
+        (self.phone, chat, self.id, self.review, saying) = (phone, review.thread_id ?? "", id, review, Saying())
         let its = review.step(id)
         (step, front, opened) = (its, its.round, true)
         saying.goes = { [weak self] in self?.says() }
@@ -253,12 +253,22 @@ final class StepDesk {
 
     // ---------- answering ----------
 
+    /// What an answer is about: the draft that was in front when the button was pressed, and its picture
+    struct Pressed { fileprivate let version: String?, name: String, picture: String? }
+
+    /// Does this once the last words are in that were said. Another draft may come before that. It isn't what the person answered, so the answer goes
+    /// out for the one that was, and the computer refuses it
+    func press(_ act: @escaping (Pressed) -> Void) {
+        let its = Pressed(version: step?.version(front), name: name(), picture: pictured)
+        saying.then { act(its) }
+    }
+
     /// `went`: as soon as it is on its way, before the computer has said anything
-    func approve(went: () -> Void = {}) async -> Bool {
-        guard let step else { return false }
+    func approve(_ its: Pressed, went: () -> Void = {}) async -> Bool {
+        guard step != nil else { return false }
         answers += 1
-        let version = step.version(front).map(JSON.string) ?? .null
-        let entry = phone.outbox.put("step.approve", ["chat": .string(chat), "step": .string(id), "version": version], about: name())
+        let version = its.version.map(JSON.string) ?? .null
+        let entry = phone.outbox.put("step.approve", ["chat": .string(chat), "step": .string(id), "version": version], about: its.name)
         went()
         switch await phone.outbox.came(entry) {
         case .success?:
@@ -270,16 +280,16 @@ final class StepDesk {
         return false
     }
 
-    func send() {
+    func send(_ its: Pressed) {
         let k = notes.list.count
-        phone.notes.send(chat, id, version: step?.version(), about: newest)
+        phone.notes.send(chat, id, version: its.version, about: its.name)
         (came, sent) = (false, Sent(did: .notes, notes: k))
         answers += 1
     }
 
-    func choose() {
-        guard let picked = pictured else { return }
-        let version = step?.version().map(JSON.string) ?? .null
+    func choose(_ its: Pressed) {
+        guard let picked = its.picture else { return }
+        let version = its.version.map(JSON.string) ?? .null
         phone.outbox.put("step.send", ["chat": .string(chat), "step": .string(id), "version": version, "notes": [["words": .string(W.thisOne), "place": .string(picked)]]], pressed: true)
         sent = Sent(did: .chose)
         answers += 1

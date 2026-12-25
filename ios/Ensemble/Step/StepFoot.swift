@@ -40,8 +40,8 @@ struct StepFoot: View {
                 Button { desk.begin() } label: { Half(desk.step?.ask == "answer" ? W.answer : W.writeNote) }.buttonStyle(GlassButton()).givesWay(to: saying)
                 if speaks, !under { SayButton(saying, .foot) }
                 Group {
-                    if k > 0 { Button { saying.then(sends) } label: { Half(W.sendNotes(k)) }.buttonStyle(MainButton()) } else if desk.chooses {
-                        Button { unlessSaid { desk.choose(); leaves() } } label: { Half(W.thisOne) }.buttonStyle(MainButton())
+                    if k > 0 { Button { desk.press(sends) } label: { Half(W.sendNotes(k)) }.buttonStyle(MainButton()) } else if desk.chooses {
+                        Button { unlessSaid { desk.choose($0); leaves() } } label: { Half(W.thisOne) }.buttonStyle(MainButton()).disabled(desk.calm)
                     } else if approves { Button { unlessSaid(approve) } label: { Half(W.approve) }.buttonStyle(MainButton()).disabled(desk.calm) }
                 }
                 .givesWay(to: saying)
@@ -53,16 +53,16 @@ struct StepFoot: View {
     }
 
     /// What was said a moment ago may have no words yet. Once it has, it is a note, and that is sent instead
-    private func unlessSaid(_ act: @escaping () -> Void) { desk.saying.then { if desk.notes.list.isEmpty { act() } } }
+    private func unlessSaid(_ act: @escaping (StepDesk.Pressed) -> Void) { desk.press { if desk.notes.list.isEmpty { act($0) } } }
 
-    private func sends() {
+    private func sends(_ its: StepDesk.Pressed) {
         if desk.review != nil { return answers(false) }
-        desk.send()
+        desk.send(its)
         leaves()
     }
-    private func approve() {
+    private func approve(_ its: StepDesk.Pressed) {
         if desk.review != nil { return answers(true) }
-        Task { if await desk.approve(went: leaves) { say(W.approvedSoon) } }
+        Task { if await desk.approve(its, went: leaves) { say(W.approvedSoon) } }
     }
     private func answers(_ approved: Bool) {
         let its = desk.its

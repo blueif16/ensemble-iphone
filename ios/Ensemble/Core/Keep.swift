@@ -271,8 +271,8 @@ final class Keep {
         }
     }
 
-    /// What the person typed and small choices, on the disk before the next letter can be typed: `draft:CHAT`, `draft:new`, `answer:QUESTION`,
-    /// `review:ID`, `view:projects`, `tip`. `nil`, an empty word or an empty list removes it.
+    /// What the person typed and small choices, on the disk before the next letter can be typed: `draft:CHAT`, `draft:new`, `draft:WORKFLOW`,
+    /// `answer:QUESTION`, `review:ID`, `view:projects`, `tip`. `nil`, an empty word or an empty list removes it.
     subscript(typed key: String) -> JSON? {
         get { typed[key] }
         set { typed.set(key, newValue) }

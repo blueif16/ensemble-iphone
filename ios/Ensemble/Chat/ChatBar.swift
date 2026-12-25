@@ -14,7 +14,7 @@ struct ChatBar: ViewModifier {
     private func more(_ chat: Chat) -> some View {
         let its = phone.whose(topic.id)
         return Menu {
-            Section(chat.agent.isEmpty || its.name.isEmpty ? chat.agent + its.name : W.onComputer(chat.agent, its.name)) { ChatMenu(chat: chat, acts: acts) { ways.back() } }
+            Section(chat.agent.isEmpty || its.name.isEmpty ? chat.agent + its.name : W.onComputer(chat.agent, its.name)) { ChatMenu(chat: chat, acts: acts) { if ways.here == .chat(chat.id) { ways.back() } } }
         } label: { FixedIcon(.more).foregroundStyle(.ink).frame(width: Size.touch, height: Size.touch).contentShape(.circle) }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).accessibilityLabel(W.more)
     }
