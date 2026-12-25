@@ -8,6 +8,7 @@ struct SheetPage<Content: View>: View {
     var fits = false
     @ViewBuilder let content: Content
     @State private var height: CGFloat = 0
+    @State private var place = ScrollPosition()
 
     init(_ title: String, fits: Bool = false, @ViewBuilder content: () -> Content) { (self.title, self.fits, self.content) = (title, fits, content()) }
 
@@ -20,7 +21,11 @@ struct SheetPage<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, Space.float)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .scrollBounceBehavior(.basedOnSize).scrollPosition($place)
+        // The keyboard comes before iOS has lifted the sheet over it, and what was scrolled up until then stays so, though now all of it has room
+        .onScrollGeometryChange(for: Bool.self) { at in
+            at.contentSize.height + at.contentInsets.top + at.contentInsets.bottom <= at.containerSize.height + 1 && at.contentOffset.y + at.contentInsets.top > 1
+        } action: { if $1 { place.scrollTo(edge: .top) } }
         .presentationDetents(fits ? [.height(max(height, 1))] : [.medium, .large])
         .presentationDragIndicator(.visible).presentationBackground(.paper).presentationCornerRadius(Radius.card)
     }

@@ -37,7 +37,7 @@ enum Sample {
         phone.files.drawn = drawn
         guard let mine = home.joined else { return phone }
         phone.pretend(mine, away: Dictionary(uniqueKeysWithValues: home.places.filter { !$0.isOn }.map { ($0.id, $0.since) }))
-        if scene.contains("bell") { phone.keep[typed: "tip"] = .bool(true) }
+        if scene.contains("bell") { phone.keep.tip = "Studio" }
         for place in home.places {
             for what in [Watched.inbox, .chats, .machine, .files, .asks] { phone.show(what, place.id, place.shown(what.rawValue, "") ?? []) }
             for t in place.talks { phone.show(chat: Far.far(place.id, t.chat.id), place.shown("chat", t.chat.id) ?? []) }

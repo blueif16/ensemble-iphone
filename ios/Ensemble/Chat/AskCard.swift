@@ -10,7 +10,6 @@ struct Asking: View {
     private let sent: () -> Void
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
-    @Environment(\.dynamicTypeSize) private var text
 
     init(_ question: Question, chat: String, may: Bool, from: String? = nil, sent: @escaping () -> Void) {
         (self.question, self.chat, self.may, self.from, self.sent) = (question, chat, may, from, sent)
@@ -21,10 +20,10 @@ struct Asking: View {
             if let from {
                 Button { ways.go(.chat(chat)) } label: {
                     HStack(spacing: 4) { Text(from).type(.small).multilineTextAlignment(.leading); FixedIcon(.right, 16) }
-                        .foregroundStyle(.ink2).frame(minHeight: Size.touch).contentShape(.rect)
+                        .foregroundStyle(.ink2).padding(.vertical, 12).contentShape(.rect)
                 }
-                // A finger has its room, and the line stays where it is; the largest letters are as high as that by themselves
-                .buttonStyle(.plain).padding(.vertical, text.isAccessibilitySize ? 0 : -12).accessibilityHint(W.openChat)
+                // A finger has its room, and the line stays where it is
+                .buttonStyle(.plain).padding(.vertical, -12).accessibilityHint(W.openChat)
             }
             // Some agents ask in a whole paragraph, which would fill the phone in the large letters
             Heading(question.words, question.words.count > 120 ? .head : .title).padding(.bottom, Space.card)

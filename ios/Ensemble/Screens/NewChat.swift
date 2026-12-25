@@ -43,6 +43,15 @@ struct NewChatScreen: View {
             } else {
                 Writes(draft: draft, kept: kept, prompt: picked == nil ? W.ask : W.aboutWhat, writes: $writes)
                 ChosenFiles(draft: added, computer: its, large: true).padding(.top, 16)
+                // Large letters need the page's room: there the choices are a part of it, and only what is pressed stays at its foot
+                if text.isAccessibilitySize, picked == nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if phone.computers.count > 1 { computer(its) }
+                        who(its)
+                        place(its)
+                    }
+                    .padding(.horizontal, Space.edge).padding(.top, 16)
+                }
                 if picked == nil, !phone.workflows.isEmpty, phone.parcels.of(added).isEmpty { Starts(draft: draft, flows: flows) }
             }
         }
@@ -76,19 +85,21 @@ struct NewChatScreen: View {
 
     private func picks(_ its: Computer) -> some View {
         let speaks = saying.can && (draft.said.isEmpty || saying.now != nil), hasFiles = !phone.parcels.of(added).isEmpty
-        // The microphone and the button that starts it stand there both: the agent is its mark alone
-        let tight = speaks && hasFiles && saying.now == nil
         return VStack(alignment: .leading, spacing: 6) {
             if saying.says(hold: W.holdHere) != nil { SayLine(saying: saying, hold: W.holdHere).padding(.horizontal, -Space.float).transition(.opacity) }
             // A workflow is on its computer, brings its agents and starts a project of its own
-            if picked == nil, phone.computers.count > 1 { computer(its).givesWay(to: saying) }
+            let chooses = picked == nil && !text.isAccessibilitySize
+            if chooses, phone.computers.count > 1 { computer(its).givesWay(to: saying) }
             HStack(alignment: .bottom, spacing: 6) {
                 if !phone.parcels.isOff { AddFiles(draft: added, computer: its, washed: true).givesWay(to: saying).layoutPriority(2) }
-                if picked == nil {
-                    if text.isAccessibilitySize { VStack(alignment: .leading, spacing: 6) { who(its, tight: tight); place(its) }.givesWay(to: saying) } else {
-                        who(its, tight: tight).givesWay(to: saying).layoutPriority(1)
-                        place(its).givesWay(to: saying)
+                if chooses {
+                    // On a narrow phone their letters are a little smaller, and where that isn't enough the agent is its mark alone
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { who(its); place(its) }
+                        HStack(spacing: 6) { who(its, .small); place(its, .small) }
+                        HStack(spacing: 6) { who(its, tight: true); place(its) }
                     }
+                    .givesWay(to: saying).layoutPriority(1)
                 }
                 Spacer(minLength: 0)
                 if speaks { SayButton(saying, .box).layoutPriority(2).transition(.opacity) }
@@ -98,7 +109,8 @@ struct NewChatScreen: View {
             .overlay(alignment: .bottomLeading) { if saying.stays { SayCancel(saying: saying).padding(.leading, 8) } }
         }
         .animation(.ease, value: speaks).animation(.ease, value: saying.says(hold: W.holdHere) != nil)
-        .padding(.horizontal, Space.float).asWideAsText()
+        // The page is closed where the choices begin
+        .padding(.horizontal, Space.float).padding(.top, 12).asWideAsText().dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func computer(_ its: Computer) -> some View {
@@ -113,22 +125,22 @@ struct NewChatScreen: View {
         }
     }
 
-    @ViewBuilder private func who(_ its: Computer, tight: Bool) -> some View {
+    @ViewBuilder private func who(_ its: Computer, _ letters: Kind = .body, tight: Bool = false) -> some View {
         let agents = phone.agents(of: its), mine = agents.first { $0.id == agent }
         if !agents.isEmpty {
             // Where it runs is said in the menu
-            Chosen(W.agent, mine?.label ?? W.defaultAgent, short: tight ? "" : mine?.label.components(separatedBy: " · ").first) { Logo(mine?.label) } choices: {
+            Chosen(W.agent, mine?.label ?? W.defaultAgent, short: tight ? "" : mine?.label.components(separatedBy: " · ").first, letters) { Logo(mine?.label) } choices: {
                 Button { agent = nil } label: { MenuWords(W.defaultAgent, on: mine == nil) }
                 ForEach(agents) { a in Button { (on, agent) = (its, a.id) } label: { MenuWords(a.label, on: agent == a.id) } }
             }
         }
     }
 
-    @ViewBuilder private func place(_ its: Computer) -> some View {
+    @ViewBuilder private func place(_ its: Computer, _ letters: Kind = .body) -> some View {
         let projects = phone.projects(of: its), named = (projects + phone.projects).first { $0.id == project }?.title
         if !projects.isEmpty || project != nil {
             // By its name where any list has it; never "On its own" while one is sent
-            Chosen(W.project, project == nil ? W.alone : named ?? W.project) { FixedIcon(.folder, 20).foregroundStyle(.ink3) } choices: {
+            Chosen(W.project, project == nil ? W.alone : named ?? W.project, letters) { FixedIcon(.folder, 20).foregroundStyle(.ink3) } choices: {
                 Button { project = nil } label: { MenuWords(W.alone, on: project == nil) }
                 ForEach(projects) { p in Button { (on, project) = (its, p.id) } label: { MenuWords(p.title, on: project == p.id) } }
             }
@@ -228,18 +240,19 @@ private struct Chosen<Icon: View, Choices: View>: View {
     private let label: String
     private let words: String
     private let short: String?
+    private let letters: Kind
     private let icon: Icon
     private let choices: Choices
-    init(_ label: String, _ words: String, short: String? = nil, @ViewBuilder icon: () -> Icon, @ViewBuilder choices: () -> Choices) {
-        (self.label, self.words, self.short, self.icon, self.choices) = (label, words, short, icon(), choices())
+    @Environment(\.dynamicTypeSize) private var text
+    init(_ label: String, _ words: String, short: String? = nil, _ letters: Kind = .body, @ViewBuilder icon: () -> Icon, @ViewBuilder choices: () -> Choices) {
+        (self.label, self.words, self.short, self.letters, self.icon, self.choices) = (label, words, short, letters, icon(), choices())
     }
 
     var body: some View {
         Menu { choices } label: {
-            // On a narrow phone two of them have just enough room with letters a little smaller
             HStack(spacing: 7) {
                 icon
-                if short != "" { Text(short ?? words).type(.body).lineLimit(1).minimumScaleFactor(0.85) }
+                if short != "" { Text(short ?? words).type(letters).lineLimit(text.lines(1)).multilineTextAlignment(.leading) }
             }
             .foregroundStyle(.ink).padding(.leading, 11).padding(.trailing, short == "" ? 11 : 14).padding(.vertical, 8).frame(minHeight: Size.touch)
             .washed(in: .rect(cornerRadius: Size.touch / 2, style: .continuous)).contentShape(.rect)
@@ -276,5 +289,6 @@ private struct Begins: View {
 struct OnlyLook: View {
     var body: some View {
         Text(W.onlyLook).type(.small).foregroundStyle(.ink2).multilineTextAlignment(.center).padding(.horizontal, Space.edge).padding(.vertical, 8).frame(maxWidth: .infinity)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1) // the page stays to be read
     }
 }

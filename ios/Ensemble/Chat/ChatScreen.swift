@@ -12,6 +12,9 @@ struct ChatScreen: View {
     @State private var highest: CGFloat = 510
     @Environment(\.accessibilityReduceMotion) private var still
 
+    /// How high the page is, and whether its end is seen
+    private struct Reach: Equatable { let height: CGFloat, isEnd: Bool }
+
     var body: some View {
         let topic = phone.chat(id)
         ScrollView {
@@ -22,7 +25,10 @@ struct ChatScreen: View {
         // Opens at the newest and stays with it while text grows; who has scrolled away stays where they are
         .defaultScrollAnchor(.bottom, for: .initialOffset).defaultScrollAnchor(.bottom, for: .sizeChanges).defaultScrollAnchor(.top, for: .alignment)
         .scrollPosition($to)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.height + $0.contentInsets.bottom - $0.visibleRect.maxY < 90 } action: { atEnd = $1 }
+        .onScrollGeometryChange(for: Reach.self) { Reach(height: $0.contentSize.height, isEnd: $0.contentSize.height + $0.contentInsets.bottom - $0.visibleRect.maxY < 90) } action: { was, now in
+            // `.sizeChanges` lets go of the end when a page grows that was higher than the screen already
+            if now.height > was.height, was.isEnd { to.scrollTo(edge: .bottom) } else { atEnd = now.isEnd }
+        }
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .bottomTrailing) {
             if !atEnd {

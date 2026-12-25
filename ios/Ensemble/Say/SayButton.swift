@@ -41,7 +41,7 @@ struct SayButton: View {
     }
 
     @ViewBuilder private func icon(_ size: CGFloat) -> some View {
-        if saying.slips { FixedIcon(.close, size) } else if saying.stays { FixedIcon(.check, size) } else { MicIcon(size: size) }
+        if saying.slips { FixedIcon(.close, size) } else if saying.stays { FixedIcon(.check, size) } else { FixedIcon(.mic, size) }
     }
 
     @ViewBuilder private func ground(_ hears: Bool, _ slips: Bool) -> some View {

@@ -8,6 +8,8 @@ struct TextPage: View {
     var notes: [Note] = []
     /// The line of the passage that is being written about
     var at: Int?
+    /// Takes the title that the document begins with, for a page that is headed by it. Here it isn't said again
+    var title: Binding<String?>?
     var onnote: (Note) -> Void = { _ in }
     var ontap: ((Int, String) -> Void)?
     @Environment(Phone.self) private var phone
@@ -64,7 +66,11 @@ struct TextPage: View {
         let path = path.replacing(/#[^#.\/]*$/, with: "")
         while !Task.isCancelled {
             do {
-                rows = await Self.rows(try await phone.files.text(chat, path))
+                var all = await Self.rows(try await phone.files.text(chat, path))
+                if let title {
+                    if case .head(1, _)? = all.first?.passage { title.wrappedValue = all.removeFirst().passage.words } else { title.wrappedValue = nil }
+                }
+                rows = all
                 return
             } catch {
                 let code = (error as? Refused)?.code

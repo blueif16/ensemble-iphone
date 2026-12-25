@@ -44,7 +44,7 @@ final class Ways: Walking {
     }
 
     @MainActor private static func opensBee(_ w: Walk) throws {
-        try w.press("Bee dance.", begins: true, "The draft of “Bee dance”, with its question and its film") { s in
+        try w.press("Bee dance", begins: true, "The draft of “Bee dance”, with its question and its film") { s in
             s.lacks("Bee dance", "Draft 3", bee, "Approve") ?? (w.everAsked("file.open", "film-v003.mp4") ? nil : "its film was never asked for")
         }
     }
@@ -71,7 +71,7 @@ final class Ways: Walking {
     @MainActor func testFilm() {
         Walk(self).goes { w in
             try w.starts("films", "The Inbox has three things, on the first card the film with its picture", state: "card-picture") { $0.lacks("Three things wait for you", "Bee dance", "Does she stay in the middle this time?", "Night tram", "Harbor film") }
-            try w.press("Bee dance.", begins: true, "The draft, with what is asked and both answers") { $0.lacks("Bee dance", "Draft 3", "Does she stay in the middle this time?", "Write a note", "Approve") }
+            try w.press("Bee dance", begins: true, "The draft, with what is asked and both answers") { $0.lacks("Bee dance", "Draft 3", "Does she stay in the middle this time?", "Write a note", "Approve") }
             let from = w.clock
             try w.press("Play", "The film goes on: the button says Pause, and its second is another one", within: 15) { s in s.button("Pause") ? w.clock == from ? "it stands at \(from ?? "no second")" : nil : "there is no “Pause”" }
             try w.press("Pause", "It stands still") { s in s.button("Play") ? nil : "there is no “Play”" }
@@ -82,7 +82,7 @@ final class Ways: Walking {
                 w.asked("step.send", ["chat": "bee", "step": "film", "version": "film-v003.mp4@3"]) ?? (w.everAsked("step.send", "The sun comes in too late here") ? nil : "its words weren't sent") ?? s.lacks("things wait for you")
             }
             try w.looks("The next draft comes by itself", within: 15) { $0.lacks("Is it what you meant?") }
-            try w.press("Bee dance.", begins: true, "The new draft, and what was said the time before") { $0.lacks("Draft 4", "Is it what you meant?", "Your 1 note on Draft 3", "The sun comes in too late here") }
+            try w.press("Bee dance", begins: true, "The new draft, and what was said the time before") { $0.lacks("Draft 4", "Is it what you meant?", "Your 1 note on Draft 3", "The sun comes in too late here") }
             try w.press("Approve", "The computer has the approval, and one thing less waits", within: 12) { s in w.asked("step.approve", ["chat": "bee", "step": "film", "version": "film-v003.mp4@4"]) ?? s.lacks("Two things wait for you") }
         }
     }
@@ -125,8 +125,8 @@ final class Ways: Walking {
             try w.press("Add photos or files", "Where from") { $0.lacks("Photos", "File") }
             try w.press("Photos", "iOS's own page with the photos", within: 20) { s in s.picture("Photo") ? nil : "there are no photos" }
             try w.step("Take the first photo, and add it", "It stands with the message", within: 25) {
-                try w.photo().tap()
-                if let done = try? w.find("Add", within: 3) { done.tap() } else { try w.find("Done", within: 3).tap() }
+                try w.touches(.image, "Photo")
+                try w.touches(.button, "Done", within: 5)
             } why: { $0.lacks(words, "Picture") }
             try w.press("Start", "The MacBook has the words with the photo, and the new chat is open", within: 20) { s in
                 w.asked("chat.new", ["words": words], of: "MacBook") ?? (w.everAsked("chat.new", "sent") ? nil : "the photo didn't go along") ?? s.lacks(words) ?? s.still("Ask anything")
@@ -178,7 +178,9 @@ final class Ways: Walking {
             try w.step("Close it", "The first page is as it was, or says why nobody was signed in", within: 15) {
                 if !w.answers("Close", within: 2), !w.answers("Cancel", within: 2) { try w.find("Close", within: 4).tap() }
             } why: { $0.lacks("Continue with Google") }
-            try w.press("Connect without an account", "The page for the number that a computer shows", state: "number") { $0.lacks("Type the number your computer shows", "Where to find it") }
+            try w.press("Connect without an account", "The page for the number that a computer shows", state: "number") { s in
+                s.lacks("Type the number your computer shows", "Where to find it") ?? ((w.app.textFields.firstMatch.placeholderValue ?? "").isEmpty ? nil : "over the boxes stands what the field is called")
+            }
             try w.press("Where to find it", "How one gets the number") { $0.lacks("Add a device") }
         }
     }
@@ -198,14 +200,6 @@ final class Ways: Walking {
 extension Walk {
     /// Where the open film stands, as it is read out
     var clock: String? { (try? Seen(app))?.value(of: "Place in the film") }
-
-    /// In iOS's own page with the photos
-    func photo() throws -> XCUIElement {
-        let all = app.descendants(matching: .image).matching(NSPredicate(format: "label BEGINSWITH 'Photo'"))
-        guard all.firstMatch.waitForExistence(timeout: 20) else { throw Trouble("there is no photo to take") }
-        for i in 0..<min(all.count, 12) where all.element(boundBy: i).isHittable { return all.element(boundBy: i) }
-        throw Trouble("no photo can be pressed")
-    }
 
     /// By the switch on the person's page, and back to where they were
     func turnsNoticesOn() throws {

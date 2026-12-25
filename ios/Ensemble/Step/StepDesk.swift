@@ -253,13 +253,13 @@ final class StepDesk {
 
     // ---------- answering ----------
 
-    /// What an answer is about: the draft that was in front when the button was pressed, and its picture
-    struct Pressed { fileprivate let version: String?, name: String, picture: String? }
+    /// What an answer is about: the draft that was in front when the button was pressed, and its picture. The draft of a step that shows nothing is the empty text
+    struct Pressed { fileprivate let version, name: String, picture: String? }
 
     /// Does this once the last words are in that were said. Another draft may come before that. It isn't what the person answered, so the answer goes
     /// out for the one that was, and the computer refuses it
     func press(_ act: @escaping (Pressed) -> Void) {
-        let its = Pressed(version: step?.version(front), name: name(), picture: pictured)
+        let its = Pressed(version: step?.version(front) ?? "", name: name(), picture: pictured)
         saying.then { act(its) }
     }
 
@@ -267,8 +267,7 @@ final class StepDesk {
     func approve(_ its: Pressed, went: () -> Void = {}) async -> Bool {
         guard step != nil else { return false }
         answers += 1
-        let version = its.version.map(JSON.string) ?? .null
-        let entry = phone.outbox.put("step.approve", ["chat": .string(chat), "step": .string(id), "version": version], about: its.name)
+        let entry = phone.outbox.put("step.approve", ["chat": .string(chat), "step": .string(id), "version": .string(its.version)], about: its.name)
         went()
         switch await phone.outbox.came(entry) {
         case .success?:
@@ -289,8 +288,7 @@ final class StepDesk {
 
     func choose(_ its: Pressed) {
         guard let picked = its.picture else { return }
-        let version = its.version.map(JSON.string) ?? .null
-        phone.outbox.put("step.send", ["chat": .string(chat), "step": .string(id), "version": version, "notes": [["words": .string(W.thisOne), "place": .string(picked)]]], pressed: true)
+        phone.outbox.put("step.send", ["chat": .string(chat), "step": .string(id), "version": .string(its.version), "notes": [["words": .string(W.thisOne), "place": .string(picked)]]], pressed: true)
         sent = Sent(did: .chose)
         answers += 1
     }

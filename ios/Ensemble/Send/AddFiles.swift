@@ -26,9 +26,9 @@ struct AddFiles: View {
 
     var body: some View {
         Menu {
-            if hasCamera { Button(W.takePhoto, systemImage: "camera") { open(.camera) } }
-            Button(W.photos, systemImage: "photo.on.rectangle") { open(.photos) }
-            Button(W.aFile, systemImage: "folder") { open(.files) }
+            if hasCamera { row(W.takePhoto, .camera, .camera) }
+            row(W.photos, .photo, .photos)
+            row(W.aFile, .folder, .files)
         } label: {
             FixedIcon(.plus).foregroundStyle(.ink).frame(width: Size.touch, height: Size.touch).background { if washed { Color.clear.washed(in: .circle) } }.contentShape(.circle)
         }
@@ -48,6 +48,10 @@ struct AddFiles: View {
             if why == .camera { Button(W.openSettings, action: openSettings) }
             Button(why == .camera ? W.cancel : W.ok, role: .cancel) {}
         }
+    }
+
+    private func row(_ words: String, _ icon: AppIcon.Name, _ from: From) -> some View {
+        Button { open(from) } label: { Label { Text(words) } icon: { AppIcon.picture(icon) } }
     }
 
     private func on(_ from: From) -> Binding<Bool> { Binding { shows == from } set: { if !$0, shows == from { shows = nil } } }

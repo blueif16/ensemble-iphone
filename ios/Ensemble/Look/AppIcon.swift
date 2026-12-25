@@ -17,7 +17,7 @@ enum AppIcon {
     nonisolated enum Name: String, CaseIterable, Sendable {
         case robot, hand, list, bang, play, pause, stop, up, down, right, back, close, check, plus, more, search, inbox,
             chat, pen, folder, flow, film, picture, page, full, loud, mute, computer, pin, web, bell, share, huApprove, huChoose,
-            huAnswer, huReview, huDo, huStop, person
+            huAnswer, huReview, huDo, huStop, person, mic, camera, photo
     }
     nonisolated enum Part: Sendable {
         case line(String, CGFloat = 1.75), full(String)
@@ -40,5 +40,17 @@ enum AppIcon {
         }
         made[name] = all
         return all
+    }
+
+    private static var pictures: [Name: Image] = [:]
+    /// The same as a picture, for the system's menus, which draw no shapes: `Label { Text(words) } icon: { AppIcon.picture(.photo) }`
+    static func picture(_ name: Name) -> Image {
+        if let picture = pictures[name] { return picture }
+        let sheet = ImageRenderer(content: FixedIcon(name, 20).foregroundStyle(.black))
+        sheet.scale = 3
+        guard let its = sheet.cgImage else { return Image(size: .zero) { _ in } }
+        let picture = Image(decorative: its, scale: 3).renderingMode(.template)
+        pictures[name] = picture
+        return picture
     }
 }

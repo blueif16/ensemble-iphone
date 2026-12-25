@@ -145,7 +145,7 @@ struct ConnectScreen: View {
         Task {
             do {
                 try await phone.pair(code, name: phoneName)
-                if phone.notify.state == .off { phone.keep[typed: "tip"] = .string(to) }
+                if phone.notify.state == .off { phone.keep.tip = to }
                 await phone.wake()
                 (asks, self.code) = (false, nil)
             } catch {
@@ -239,7 +239,7 @@ struct NumberField: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
             // It takes what is typed and is itself not seen
-            TextField(W.numberField, text: $text).textFieldStyle(.plain).digitKeys().foregroundStyle(.clear).tint(.clear).focused($focused)
+            TextField(W.numberField, text: $text, prompt: Text(verbatim: "")).textFieldStyle(.plain).digitKeys().foregroundStyle(.clear).tint(.clear).focused($focused)
         }
         .contentShape(.rect).onTapGesture { focused = true }
         .onChange(of: text) { typed() }
@@ -289,7 +289,7 @@ struct BellScreen: View {
     @State private var goes = false
 
     var body: some View {
-        let its = phone.keep[typed: "tip"]?.string ?? "", first = phone.inbox.first
+        let its = phone.keep.tip ?? "", first = phone.inbox.first
         Paper {
             VStack(alignment: .leading, spacing: 0) {
                 Text(W.addCame(its.isEmpty ? phone.any.name : its)).type(.body).foregroundStyle(.done)
@@ -332,5 +332,5 @@ struct BellScreen: View {
 
     // It rings, or it can't. While it is under way it only seems to ring already: when that fails the page says so
     private func settled() { if !goes, phone.notify.state != .off { ends() } }
-    private func ends() { phone.keep[typed: "tip"] = nil }
+    private func ends() { phone.keep.tip = nil }
 }

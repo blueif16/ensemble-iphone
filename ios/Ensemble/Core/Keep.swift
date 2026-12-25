@@ -278,6 +278,18 @@ final class Keep {
         set { typed.set(key, newValue) }
     }
 
+    /// The computer that was just connected, until it is settled whether this phone may ring. A page is there for as long, so this alone is seen when it changes
+    var tip: String? {
+        get {
+            _ = looked
+            return typed["tip"]?.string
+        }
+        set {
+            typed.set("tip", newValue.map(JSON.string))
+            looked += 1
+        }
+    }
+
     /// The draft of a step that was watched or looked at last: Approve is the main button from then on
     func watched(_ chat: String, _ step: String) -> String? {
         _ = looked

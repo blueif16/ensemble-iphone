@@ -9,6 +9,15 @@ nonisolated let VERSION = "0.1"
 /// crates/agg-view/src/steps/words.rs). File names, commands and ids are never shown.
 /// `name`: a computer's, where there are several; empty when there is only one, "your computer".
 nonisolated enum W {
+    /// What a person calls the thing in their hand, which the page always calls a phone
+    static let device: String = {
+        var its = utsname()
+        uname(&its)
+        return device(model: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? withUnsafeBytes(of: its.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
+    }()
+    /// By its model: "iPad15,7"
+    static func device(model: String) -> String { model.hasPrefix("iPad") ? "iPad" : "phone" }
+
     // the two places and what is in them
     static let inbox = "Inbox"
     static let chats = "Chats"
@@ -135,9 +144,9 @@ nonisolated enum W {
     static let notHeard = "The microphone stopped, and nothing was written down. Hold it and say it again."
     static let brokeOff = "The microphone stopped before you were done. Look over what was written down."
     static func getting(_ l: String) -> String { "Getting \(l) ready" }
-    static func cantGet(_ l: String) -> String { "\(l) has to be loaded once, and this phone has no connection." }
+    static func cantGet(_ l: String) -> String { "\(l) has to be loaded once, and this \(device) has no connection." }
     static func didntGet(_ l: String) -> String { "\(l) couldn't be loaded. Hold the button again in a moment." }
-    static func cantWrite(_ l: String) -> String { "This phone can't write down \(l) yet. Add another language you speak in Settings, under Language & Region, or type instead." }
+    static func cantWrite(_ l: String) -> String { "This \(device) can't write down \(l) yet. Add another language you speak in Settings, under Language & Region, or type instead." }
     static let micOff = "The microphone is off for \(PRODUCT)"
     static let micOffBody = "Turn it on in Settings, and you can say your notes while the film goes on, or a message instead of typing it."
     static let typeIt = "Type instead"
@@ -181,9 +190,9 @@ nonisolated enum W {
     static let gotIt = "Got it"
     static let thisOne = "This one"
     static func backTo(_ d: String) -> String { "Back to \(d)" }
-    static func keptNotes(_ k: Int) -> String { "\(n(k, "note")) kept on this phone" }
-    static let keptApproval = "Your approval is kept on this phone"
-    static let keptChoice = "Your choice is kept on this phone"
+    static func keptNotes(_ k: Int) -> String { "\(n(k, "note")) kept on this \(device)" }
+    static let keptApproval = "Your approval is kept on this \(device)"
+    static let keptChoice = "Your choice is kept on this \(device)"
     static let takeBack = "Take back"
     static func andMore(_ k: Int) -> String { "and \(k) more" }
 
@@ -244,10 +253,10 @@ nonisolated enum W {
     }
     static let copyDamaged = "This copy is damaged."
     static let chatStillComing = "Some of this chat hasn't arrived yet."
-    static let pairAgain = "\(PRODUCT) has changed since this phone was connected, so it has to be connected once more."
+    static let pairAgain = "\(PRODUCT) has changed since this \(device) was connected, so it has to be connected once more."
 
     // the connection
-    static let connect = "Connect this phone"
+    static let connect = "Connect this \(device)"
     static let connecting = "Connecting"
     static func connectingTo(_ name: String) -> String { "Connecting to \(name)" }
     // the number that a computer shows, typed here, and where it is found there
@@ -265,8 +274,8 @@ nonisolated enum W {
     static let numberNone = "That computer isn't connected to the service yet, so a phone can't reach it. Get the number on a computer that is."
     static let numberBusy = "Too many devices are trying this number right now. Wait a moment, then try again."
     static let numberNoAnswer = "Your computer doesn't answer. Check that it's on and that \(PRODUCT) is open there, then try again."
-    static func codeTitle(_ name: String) -> String { "Connect this phone to \(name)?" }
-    static func codeNow(_ name: String) -> String { "This phone is connected to \(name) now." }
+    static func codeTitle(_ name: String) -> String { "Connect this \(device) to \(name)?" }
+    static func codeNow(_ name: String) -> String { "This \(device) is connected to \(name) now." }
     static let codeBody = "You'll see the chats and films on all your computers here, and you can write to the agents and approve their work."
     static let codeOwn = "Go on only if this code is on your own computer's screen right now. If it came in a link or a message, it could be someone else's computer."
     /// Where a phone gets connected: what becomes of the person's words, before the first of them (Apple's guideline 5.1.2)
@@ -284,13 +293,13 @@ nonisolated enum W {
     static let noPicture = "Picture"
     static let linkTitle = "Open this link?"
     static let copyLink = "Copy link"
-    static let refusedTitle = "Your computer didn't let this phone in"
+    static let refusedTitle = "Your computer didn't let this \(device) in"
     static let usedTitle = "This number has run out"
     static let usedBody = "A number and its code work once and for 5 minutes. Get a new one on your computer: click the person beside the gear, then Add a device."
     static let awayTitle = "Your computer doesn't answer"
     static let awayBody = "Wake it up and open \(PRODUCT) there, then try again."
     static let offBody = "Turn it on or wake it up. The app connects by itself." // the app's own
-    static let offline = "This phone has no connection"
+    static let offline = "This \(device) has no connection"
     static let off = "Your computer is off or asleep"
     static func offNamed(_ name: String) -> String { name.isEmpty ? off : "\(name) is off or asleep" } // the app's own
     static func seenAt(_ clock: String) -> String { "You see what was there at \(clock)." }
@@ -312,21 +321,21 @@ nonisolated enum W {
     static let yourComputers = "Your computers"
     static let oneOfYours = "one of your computers"
     static func notYours(_ name: String) -> String { "\(name) isn't one of your computers any more." }
-    static let removedTitle = "This phone was removed"
-    static let removedBody = "What your computers had shown here is deleted. To connect this phone again, get a new number on one of them."
+    static let removedTitle = "This \(device) was removed"
+    static let removedBody = "What your computers had shown here is deleted. To connect this \(device) again, get a new number on one of them."
     static let removedKept = "You had written this, and it wasn't sent:"
     static let copy = "Copy"
     static let copied = "Copied"
     static func newerTitle(_ name: String) -> String { "\(PRODUCT) on \(name) is newer" }
-    static let newerBody = "Update \(PRODUCT) on this phone to get the version that fits." // the app's own
+    static let newerBody = "Update \(PRODUCT) on this \(device) to get the version that fits." // the app's own
     static func olderTitle(_ name: String) -> String { "\(PRODUCT) on \(name) needs an update" }
     static let olderBody = "This app is newer than your computer's version. Update it there, then come back." // the app's own
-    static let onlyLook = "This phone may look but not answer. You can change that on your computer: click the person beside the gear, then this phone."
+    static let onlyLook = "This \(device) may look but not answer. You can change that on your computer: click the person beside the gear, then this \(device)."
     // a review an agent waits on (`ensemble review`), answered here as in the app's window
     static let review = "Review"
     static func reviewAsked(_ name: String) -> String { "The agent asks you to review \(name)" }
     static let reviewGone = "This review was answered somewhere else, or the agent stopped waiting."
-    static func reviewKept(_ name: String) -> String { "Your answer is kept on this phone. It goes out when \(your(name)) is back." }
+    static func reviewKept(_ name: String) -> String { "Your answer is kept on this \(device). It goes out when \(your(name)) is back." }
     static func reviewNotShown(_ name: String) -> String { "The file isn't shown here. Open it on \(your(name)) to read it." }
     // adding a device from this phone, as in the account on the computer
     static let addDevice = "Add a device"
@@ -340,26 +349,26 @@ nonisolated enum W {
     static let addNeeds = "A device can only be added while one of your computers is on."
     static let connected = "Connected"
     static let notNow = "Not now"
-    static let notify = "Notify this phone"
-    static let notifyAsk = "Shall this phone ring for you?" // the app's own
+    static let notify = "Notify this \(device)"
+    static let notifyAsk = "Shall this \(device) ring for you?" // the app's own
     static let notifyBody = "It rings when something waits for you, also while it's locked."
     static let notifyTest = "Send a test"
-    static let notifySent = "Sent. It shows on this phone in a moment."
+    static let notifySent = "Sent. It shows on this \(device) in a moment."
     static let sent = "Sent" // the app's own
     static let notifyNeeds = "This needs the connection. Try again when it's back."
-    static let notifyRefused = "They are turned off for \(PRODUCT). Turn them on in this phone's Settings, under Notifications, \(PRODUCT), then come back." // the app's own
+    static let notifyRefused = "They are turned off for \(PRODUCT). Turn them on in this \(device)'s Settings, under Notifications, \(PRODUCT), then come back." // the app's own
     static let openSettings = "Open Settings" // the app's own
-    static let notifyFailed = "This phone couldn't turn them on. Try again in a moment."
-    static func unseen(_ name: String) -> String { "This isn't kept on this phone. It shows as soon as \(your(name)) answers." }
+    static let notifyFailed = "This \(device) couldn't turn them on. Try again in a moment."
+    static func unseen(_ name: String) -> String { "This isn't kept on this \(device). It shows as soon as \(your(name)) answers." }
     // answering in a notification: all of it the app's own
     static let dontAllow = "Don't allow"
     static let agentStopped = "The agent stopped"
     static let answerWaits = "Your answer hasn't gone out yet"
     /// `name`: of the computer that it waits for. None while the phone itself has no signal
-    static func answerKept(_ words: String, _ name: String?) -> String { "“\(words)” is kept on this phone. \(goesOut(name))" }
-    static func approvalKept(_ name: String?) -> String { "Your approval is kept on this phone. \(goesOut(name))" }
-    static func noteKept(_ name: String?) -> String { "Your note is kept on this phone. \(goesOut(name))" }
-    private static func goesOut(_ name: String?) -> String { "It goes out when \(name.map { "\(your($0)) is back" } ?? "this phone has a connection")." }
+    static func answerKept(_ words: String, _ name: String?) -> String { "“\(words)” is kept on this \(device). \(goesOut(name))" }
+    static func approvalKept(_ name: String?) -> String { "Your approval is kept on this \(device). \(goesOut(name))" }
+    static func noteKept(_ name: String?) -> String { "Your note is kept on this \(device). \(goesOut(name))" }
+    private static func goesOut(_ name: String?) -> String { "It goes out when \(name.map { "\(your($0)) is back" } ?? "this \(device) has a connection")." }
     static func approvalStale(_ name: String) -> String { "A newer one has come in. Your approval was for the one before, so \(your(name)) didn't take it." }
     static let noteStale = "A newer one has come in. Your note was about the one before and wasn't sent."
     static let noticeOver = "This no longer waits for you, so nothing was sent."
@@ -382,21 +391,21 @@ nonisolated enum W {
     static let exampleAsks = "Which title should I put on the poster?"
     static let newChatHint = "Start a new chat"
     static let lockScreen = "Show agents on the lock screen"
-    static let lockBody = "While an agent works, you see there what it does and how far it is, also when the phone is locked. Apple learns when your agents work and for how long, and when it's your turn or an agent has stopped. It can't read what they work on."
-    static let lockRefused = "Live Activities are turned off for \(PRODUCT). Turn them on in this phone's Settings, then come back."
+    static let lockBody = "While an agent works, you see there what it does and how far it is, also when the \(device) is locked. Apple learns when your agents work and for how long, and when it's your turn or an agent has stopped. It can't read what they work on."
+    static let lockRefused = "Live Activities are turned off for \(PRODUCT). Turn them on in this \(device)'s Settings, then come back."
     static let lockAsk = "See this on the lock screen?"
     static let lockAskBody = "Then you don't have to open \(PRODUCT) to see how far it is. Apple learns when your agents work and for how long, and when it's your turn or an agent has stopped. It can't read what they work on."
     static let showIt = "Show it"
     static let keepFor = "Keep chats and pictures"
     static func days(_ k: Int) -> String { n(k, "day") }
-    static let keepBody = "That long you can read them without a connection. When you open the app, older ones are deleted from this phone. They stay on your computer." // the app's own
-    static let keepNone = "Keep nothing on this phone"
+    static let keepBody = "That long you can read them without a connection. When you open the app, older ones are deleted from this \(device). They stay on your computer." // the app's own
+    static let keepNone = "Keep nothing on this \(device)"
     static let keepsNone = "None" // the app's own
     static let keepNoneBody = "Chats and pictures then come from your computer each time, and you can't read them without it. What you write stays here until it's sent."
     static let badTitle = "This isn't a code for \(PRODUCT)" // the app's own
-    static let offPair = "The connection broke off. Check this phone's internet connection and try again."
+    static let offPair = "The connection broke off. Check this \(device)'s internet connection and try again."
     static let several = "You can choose more than one"
-    static let secret = "This is sent once and not kept on this phone"
+    static let secret = "This is sent once and not kept on this \(device)"
     static func permissionNeeds(_ name: String) -> String { "This needs the connection. Answer again when \(your(name)) is back." }
     static let goneChat = "This chat is no longer there"
     static let agents = "Agents"
@@ -405,9 +414,9 @@ nonisolated enum W {
     static func details(_ shown: Bool) -> String { shown ? "Details are shown" : "Details are hidden" } // the app's own, for VoiceOver
     static let forgetGo = "Disconnect"
     static let yourComputer = "Your computer"
-    static let thisPhone = "This phone"
+    static let thisPhone = "This \(device)"
     static let rights = ["look": "May look", "take_part": "May take part", "everything": "May do everything"]
-    static let forget = "Disconnect this phone"
+    static let forget = "Disconnect this \(device)"
     static let forgetBody = "To connect again you need a new number from your computer."
     static let failed = "That didn't work"
 
@@ -424,7 +433,7 @@ nonisolated enum W {
     static let makesReady = "Getting it ready"
     static func goesUp(_ share: Int) -> String { "\(share) % sent" }
     static let cantRead = "This can't be read."
-    static let noSpace = "There isn't enough space left on this phone to send this."
+    static let noSpace = "There isn't enough space left on this \(device) to send this."
     static let placeStays = "The file says where this was taken, and that couldn't be taken out. So it isn't sent."
     static func tooLarge(_ name: String, _ most: String) -> String { "“\(name)” is larger than \(most). That's the most one file can have." }
     static func tooMany(_ k: Int) -> String { "Up to \(k) files can go with one message." }
@@ -434,13 +443,13 @@ nonisolated enum W {
     static let emptyFile = "This file is empty."
     static let notUp = "This couldn't be sent."
     static func filesNeedUpdate(_ name: String) -> String { "\(PRODUCT) on \(your(name)) needs an update before it can take photos and files." }
-    static let cameraOff = "\(PRODUCT) may not use the camera. You can change that in this phone's Settings."
+    static let cameraOff = "\(PRODUCT) may not use the camera. You can change that in this \(device)'s Settings."
     // the sheet that other apps share with (Share/)
     static let shareWhat = "What is this for?"
     static let shareTo = "Where should it go?"
     static func newOn(_ name: String) -> String { "New chat on \(your(name))" }
     static func onItsWay(_ name: String) -> String { "On its way to \(your(name))" }
-    static let notConnected = "This phone isn't connected yet"
+    static let notConnected = "This \(device) isn't connected yet"
     static let notConnectedBody = "Open \(PRODUCT) and connect it to your computer, then share this again."
     static let notSignedIn = "You aren't signed in"
     static let notSignedInBody = "Photos and files go through our service, and for that you have to be signed in. Open \(PRODUCT) and sign in, then share this again."

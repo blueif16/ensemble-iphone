@@ -16,6 +16,9 @@ struct DraftPage: View {
     @State private var whole: CGFloat = 0
     @State private var room = CGSize.zero
     @State private var foot: CGFloat = 0
+    /// A line of the drafts' names, and one of what is asked
+    @ScaledMetric(relativeTo: .title) private var name: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 24
     @State private var lies = Lying()
     @State private var full = false
 
@@ -64,8 +67,9 @@ struct DraftPage: View {
 
     /// How wide it is beside the table
     private var side: CGFloat { max(290, room.width / 2.55) }
-    /// How much of it stays free under the table: what stands at its foot, and over that which draft it is. While a note is written, only the note
-    private func least(_ desk: StepDesk) -> CGFloat { foot + (desk.writes ? 10 : 76) }
+    /// How much of it stays free under the table: what stands at its foot, and over that which draft it is and what is asked, of which one line more than
+    /// can be seen says that it goes on. While a note is written, only the note
+    private func least(_ desk: StepDesk) -> CGFloat { foot + (desk.writes ? 10 : 30 + max(Size.touch, name) + 2.5 * line) }
 
     private func leaf(_ desk: StepDesk, _ onTable: Bool, _ beside: Bool) -> some View {
         let shape = Leaf(onTable: onTable, beside: beside)
@@ -74,7 +78,7 @@ struct DraftPage: View {
                 .scrollDismissesKeyboard(.interactively)
                 .overlay { SaidOnPaper(saying: desk.saying) }
                 // The foot has the pill about the connection in it, since its height counts
-                .foot(away: false) { StepFoot(desk: desk) { answered(desk) }.asWideAsText().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 } }
+                .foot(away: false) { StepFoot(desk: desk) { answered(desk) }.asWideAsText().fixedSize(horizontal: false, vertical: true).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 } }
                 // The passage that is written about is seen over the keyboard
                 .onChange(of: desk.notes.writing?.id) {
                     if !onTable, let line = StepDesk.line(desk.notes.writing?.place) { withAnimation(still ? nil : .settle) { to.scrollTo(line, anchor: UnitPoint(x: 0.5, y: 0.1)) } }

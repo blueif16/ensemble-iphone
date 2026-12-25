@@ -7,6 +7,7 @@ struct MessageField: View {
     var lines: ClosedRange<Int> = 1...5
     /// What VoiceOver calls it
     var label = W.message
+    @Environment(\.dynamicTypeSize) private var size
 
     init(_ prompt: String, text: Binding<String>, lines: ClosedRange<Int> = 1...5, label: String = W.message) {
         (self.prompt, _text, self.lines, self.label) = (prompt, text, lines, label)
@@ -14,7 +15,8 @@ struct MessageField: View {
 
     var body: some View {
         TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(.ink3), axis: .vertical)
-            .textFieldStyle(.plain).lineLimit(lines).type(.body).foregroundStyle(.ink).tint(.you).padding(.vertical, 8)
+            // Of large letters fewer lines, so that the page over the keyboard keeps some room
+            .textFieldStyle(.plain).lineLimit(size.isAccessibilitySize ? 1...min(3, lines.upperBound) : lines).type(.body).foregroundStyle(.ink).tint(.you).padding(.vertical, 8)
     }
 }
 

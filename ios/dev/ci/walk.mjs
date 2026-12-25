@@ -1,7 +1,7 @@
 // Uses the app in a simulator as a person does: starts the tests of ios/Walk/ and does for them what only the Mac can. It takes OUT/sim, which build.sh has
 // made:   node ios/dev/ci/walk.mjs OUT [WAY…]      WAY: names of ways.mjs, none means all
 // OUT/walk.json is all that they have written down, OUT/result/walk their pictures and what Xcode said. walked.mjs makes the page of it. It ends with 1 when
-// a way didn't work.
+// a way didn't work or the app ended.
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,8 +15,9 @@ const strange = names.filter((n) => !WAYS.some((w) => w.name === n));
 if (strange.length) throw new Error(`no such way: ${strange.join(", ")} (ios/dev/ci/ways.mjs)`);
 const asked = WAYS.filter((w) => !names.length || names.includes(w.name));
 
-// What these use of what a new simulator does by itself: the lock screen, widgets, what an agent does there, the photos, the controls, the microphone
-const needs = ["PosterBoard", "chronod", "liveactivitiesd", "linkd", "assetsd", "assetsd.nebulad", "photosface", "corespeechd", "contacts.postersyncd"];
+// What these use of what a new simulator does by itself: the lock screen, widgets, what an agent does there, the photos, the controls (without
+// `siriactionsd` WidgetKit ends the extension that has them), the microphone
+const needs = ["PosterBoard", "chronod", "liveactivitiesd", "linkd", "siriactionsd", "assetsd", "assetsd.nebulad", "photosface", "corespeechd", "contacts.postersyncd"];
 const DEVICES = [
   { name: "iPhone 17 Pro", needs, ways: asked.filter((w) => w.in !== "Small") },
   { name: "iPhone SE (3rd generation)", type: "iPhone-SE-3rd-generation", needs, ways: asked.filter((w) => w.in === "Small") },
@@ -94,4 +95,5 @@ writeFileSync(join(out, "walk.json"), JSON.stringify({ all, ended }));
 took(out, "Ways", from);
 const works = (w) => w.lines.at(-1)?.ends && w.lines.every((l) => l.ok !== false || l.ios);
 for (const w of all) console.log(`${works(w) ? "works   " : "DOESN'T "} ${w.name}`);
-process.exit(all.every(works) ? 0 : 1);
+if (ended.length) console.log(`the app ended ${ended.length} times: ${ended.join(", ")}`);
+process.exit(all.every(works) && !ended.length ? 0 : 1);

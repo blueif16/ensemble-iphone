@@ -125,6 +125,8 @@ final class Link {
     static var patience = Duration.seconds(15)
     /// While nobody waits for anything it is asked only this often: each time costs the battery as much as a message does. A trial has less time.
     static var rest = Duration.seconds(60)
+    /// Whether the networks of what it runs on count. A trial that pretends some says them by `look`, and the Mac's own changes don't come in between.
+    static var hearsNetworks = true
     private static let longer = 8, largest = 256 * 1024 // what is longer comes in parts of that size
 
     private(set) var state = LinkState.connecting
@@ -158,6 +160,7 @@ final class Link {
     init(workspace: String, listener: any LinkListener) {
         (id, self.listener) = (workspace, listener)
         go()
+        guard Self.hearsNetworks else { return }
         online = Task { [weak self] in
             for await path in NWPathMonitor() { self?.look(path.status == .satisfied ? path.availableInterfaces.map(\.name) : []) }
         }

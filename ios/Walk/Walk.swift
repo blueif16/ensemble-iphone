@@ -96,6 +96,21 @@ import XCTest
         }, why: why)
     }
 
+    /// Presses the middle of what has this in its name, wherever that is drawn. XCTest says of nothing on a page of iOS's own inside another app that it can be
+    /// pressed, and that is how the photos and the apps one shares with are shown
+    func touches(_ kind: XCUIElement.ElementType, _ name: String, in other: XCUIApplication? = nil, within seconds: Double = 20) throws {
+        let at = other ?? app
+        var was: CGRect?, found: CGRect?
+        _ = until(seconds) {
+            let now = (try? Seen(at))?.place(of: kind, name)
+            if now != nil, now == was { found = now }
+            was = now
+            return found != nil
+        }
+        guard let found else { throw Trouble("there is no “\(name)” to press") }
+        at.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: found.midX, dy: found.midY)).tap()
+    }
+
     /// Nothing is done, only looked
     func looks(_ sees: String, on seen: XCUIApplication? = nil, within: Double = 8, state: String? = nil, why: (Seen) -> String?) throws {
         try step("Look", sees, on: seen, within: within, state: state, {}, why: why)
@@ -105,7 +120,7 @@ import XCTest
     func step(_ did: String, _ sees: String, on seen: XCUIApplication? = nil, within seconds: Double = 8, state: String? = nil, _ does: () throws -> Void, why: (Seen) -> String?) throws {
         let from = Date()
         do { try does() } catch {
-            fails(did, "\(error)", sees: sees, state: state)
+            fails(did, "\(error)", sees: sees, on: seen, state: state)
             throw Stuck()
         }
         var last: String? = "nothing was seen"
@@ -118,7 +133,7 @@ import XCTest
             return last == nil
         }
         rest(0.7) // what moves comes to its place
-        if let last { return fails(did, last, sees: sees, state: state) }
+        if let last { return fails(did, last, sees: sees, on: seen, state: state) }
         write(["did": did, "sees": sees, "ok": true, "picture": picture(), "state": state, "took": Date().timeIntervalSince(from).rounded()])
     }
 
@@ -277,14 +292,14 @@ import XCTest
         return its
     }
 
-    private func fails(_ did: String, _ why: String, sees: String = "", state: String? = nil) {
+    private func fails(_ did: String, _ why: String, sees: String = "", on seen: XCUIApplication? = nil, state: String? = nil) {
         // XCTest's own words, where it had some
         let all = ([why] + Trouble.said).joined(separator: "\n")
         Trouble.said = []
         bad.append("\(did): \(why)")
         let its = picture(), tree = its.replacing(".png", with: ".txt")
-        let shown = app.state == .runningForeground ? app.debugDescription : phone.debugDescription
-        try? shown.write(toFile: "\(folder)/\(tree)", atomically: true, encoding: .utf8)
+        let shown = seen ?? (app.state == .runningForeground ? app : phone)
+        try? shown.debugDescription.write(toFile: "\(folder)/\(tree)", atomically: true, encoding: .utf8)
         write(["did": did, "sees": sees, "ok": false, "why": all, "picture": its, "state": state, "tree": tree, "ios": isOfiOS ? true : nil])
     }
 
@@ -315,25 +330,28 @@ class Walking: XCTestCase {
 
 /// What the screen shows at one moment, as iOS tells those who read it out
 @MainActor struct Seen {
-    private struct One { let kind: XCUIElement.ElementType, says, value: String, isPicked: Bool }
+    private struct One { let kind: XCUIElement.ElementType, says, value: String, isPicked, isOn: Bool, at: CGRect }
     /// All that is on the screen, also what lies in something else
     private var all: [One] = []
+    private var screen = CGRect.zero
     /// Only what is read out by itself
     private var alone: [One] = []
 
     init(_ app: XCUIApplication) throws {
         let whole = try app.snapshot()
-        gather(whole, whole.frame)
+        screen = whole.frame
+        gather(whole)
     }
 
-    private mutating func gather(_ x: any XCUIElementSnapshot, _ screen: CGRect) {
+    private mutating func gather(_ x: any XCUIElementSnapshot) {
         let seen = x.frame.intersection(screen), before = alone.count
         let isRead = [.button, .staticText, .switch, .slider, .textField, .textView, .secureTextField, .searchField, .link, .image, .toggle, .menuItem, .key].contains(x.elementType)
-        let one = One(kind: x.elementType, says: x.label.isEmpty ? x.placeholderValue ?? "" : x.label, value: x.value.map { "\($0)" } ?? "", isPicked: x.isSelected)
+        let one = One(kind: x.elementType, says: x.label.isEmpty ? x.placeholderValue ?? "" : x.label, value: x.value.map { "\($0)" } ?? "", isPicked: x.isSelected, isOn: x.isEnabled, at: x.frame)
         let has = !(one.says + one.value).isEmpty && seen.width > 2 && seen.height > 2
         if has { all.append(one) }
-        for inner in x.children { gather(inner, screen) }
-        guard has else { return }
+        for inner in x.children { gather(inner) }
+        // Nobody hears of the bars at the side
+        guard has, !one.says.hasPrefix("Vertical scroll bar") else { return }
         if isRead {
             alone.removeSubrange(before...)
             alone.append(one)
@@ -352,6 +370,17 @@ class Walking: XCTestCase {
     func lacks(_ words: String...) -> String? { words.first { !has($0) }.map { "“\($0)” isn't there. On the screen: \(short)" } }
     /// What should be gone
     func still(_ words: String...) -> String? { words.first(where: has).map { "“\($0)” is still there" } }
+    /// What lies over something that should stand above it. Of what is so called in several places it is the smallest one, the words themselves
+    func overlaps(_ lower: String, under upper: String) -> String? {
+        let its = [upper, lower].map { name in all.filter { $0.says.contains(name) }.map(\.at).min { $0.width * $0.height < $1.width * $1.height } }
+        guard let above = its[0], let below = its[1] else { return lacks(upper, lower) }
+        return below.minY >= above.maxY - 1 ? nil : "“\(lower)” begins at \(Int(below.minY)), and “\(upper)” ends at \(Int(above.maxY))"
+    }
+    /// Where something can be pressed that has this in its name: of several the one nearest to the middle, over which nothing of the page lies
+    func place(of kind: XCUIElement.ElementType, _ name: String) -> CGRect? {
+        all.filter { ($0.kind == kind || kind == .any) && $0.isOn && $0.says.contains(name) }.map { $0.at.intersection(screen) }
+            .min { hypot($0.midX - screen.midX, $0.midY - screen.midY) < hypot($1.midX - screen.midX, $1.midY - screen.midY) }
+    }
     private var short: String {
         let its = alone.filter { $0.kind != .key }.map(\.says).filter { !$0.isEmpty }.joined(separator: " | ")
         return its.count > 400 ? "\(its.prefix(400))…" : its

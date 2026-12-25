@@ -19,7 +19,7 @@ struct MainView: View {
     private var left: Bool { [.none, .removed].contains(phone.account.state) }
 
     /// It has just been connected, and nobody has said yet whether it may ring
-    private var asksToRing: Bool { phone.keep[typed: "tip"] != nil }
+    private var asksToRing: Bool { phone.keep.tip != nil }
 
     var body: some View {
         ZStack {
@@ -28,7 +28,7 @@ struct MainView: View {
         .animation(.settle, value: [connects, asksToRing])
         .onChange(of: left) { if left { ways.forget() } }
         // The keyboard is none of the phone's own edges
-        .background { Color.clear.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { if $0.bottom < 100 { edges = $0 } } }
+        .background { Color.clear.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets.even } action: { if $0.bottom < 100 { edges = $0 } } }
         .environment(\.edges, edges)
     }
 

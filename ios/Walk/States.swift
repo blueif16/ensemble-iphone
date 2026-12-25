@@ -17,7 +17,7 @@ final class States: Walking {
             try w.starts("clear", "Nothing waits, and nobody is at work", state: "inbox-clear") { $0.lacks("Nothing waits for you", "When an agent needs you, you'll find it here.") }
             try w.starts("empty", "The same on a phone whose computer has no chats yet", state: "inbox-empty") { $0.lacks("Nothing waits for you") }
             try w.starts("off", "The computer is off: that it is, and a heron asleep", state: "inbox-asleep") { $0.lacks("Nothing waits for you", "Studio is off or asleep") }
-            try w.starts("long", "A question of many words on the first card", state: "inbox-long") { $0.lacks("The museum has sent two versions", "The one from the museum's own archive") }
+            try w.starts("long", "A question of many words on the first card", state: "inbox-long") { $0.lacks("The one from the museum's own archive") ?? $0.overlaps("The museum has sent two versions", under: "The film for the opening of the new harbor museum") }
             try w.starts("agents", "Nothing waits, and a heron flies for each of three agents", state: "inbox-flying") { $0.lacks("Nothing waits for you", "Three agents at work") }
             try w.press("Three agents at work", begins: true, "Who is at work, each with what it does", state: "at-work") { $0.lacks("At work", "Appify launch", "Night tram", "Drawings for the menu") }
         }
@@ -34,7 +34,7 @@ final class States: Walking {
             try w.pushes("Checkout on small screens", by: -130, "A button puts it into the archive", state: "chats-left") { s in s.button("Archive") ? nil : "there is no “Archive”" }
             try w.press("Archive", "It is gone from the list, and the computer has it") { s in w.asked("chat.archive", ["chat": "shop1"]) ?? s.still("Checkout on small screens") }
             try w.press("Drawings for the menu", begins: true, for: 1.2, "All that can be done with it", state: "chats-hold") { $0.lacks("Rename", "Pin", "Archive") }
-            try w.press("Rename", "The name in a field") { $0.lacks("Rename", "Save", "Drawings for the menu") }
+            try w.press("Rename", "The name in a field") { $0.lacks("Save", "Drawings for the menu") ?? $0.overlaps("Rename", under: "Sheet Grabber") }
             try w.starts("many", at: "#/projects", "Twelve projects", state: "projects-many") { $0.lacks("Acme", "shop", "Harbor") }
             try w.starts("", at: "#/project/" + String(repeating: "5a", count: 16) + "%2Facme", "A project with two chats, its files and a new chat", state: "project-chats") { $0.lacks("Acme", "Summer promo", "Spring promo", "Files", "New chat") }
         }
@@ -51,7 +51,10 @@ final class States: Walking {
             try w.starts("", at: Walk.chat("poster"), "Two questions together, in the first of which one can choose several") { $0.lacks("Which sizes do you need?", "You can choose more than one") }
             try w.press("A2", "It is marked") { $0.lacks("A2") }
             try w.press("Square for posts", "This one too, and nothing can be sent before the second question has its answer", state: "chat-several") { $0.still("Submit answer") }
-            try w.press("The shop around the corner", below: true, "Now all of it can be sent") { $0.lacks("Submit answer") }
+            try w.press("The shop around the corner", below: true, "Now all of it can be sent, by a button that stands over the box") { _ in w.hides("Submit answer") }
+            try w.press("Submit answer", "The computer has all that was marked, and the agent goes on with it", within: 12) { s in
+                w.asked("chat.answer", ["chat": "poster", "request": "q3"]) ?? s.still("Submit answer") ?? s.lacks("Good: A2, Square for posts; The shop around the corner.")
+            }
             try w.starts("", at: Walk.chat("spring"), "A chat in a project") { $0.lacks("Spring promo") }
             try w.press("More", "Whose it is, on which computer, and what can be done with it", state: "chat-menu") { $0.lacks("Rename", "Pin", "Archive", "Acme") }
         }
@@ -83,7 +86,9 @@ final class States: Walking {
             try w.press("30 days", "It says so on the page") { $0.lacks("30 days") ?? $0.still("Keep nothing on this phone") }
             try w.press("Disconnect this phone", begins: true, below: true, "It asks once more") { $0.lacks("To connect again you need a new number from your computer.", "Cancel") }
             try w.press("Cancel", "It is still connected") { $0.lacks("Disconnect this phone") ?? $0.still("To connect again") }
-            try w.starts("films everything", at: "#/join", "A number for a new device, and the code for a phone's camera", state: "device-number") { $0.lacks("Add a device", "4 2 8 1 5 7", "The code for a phone's camera") }
+            try w.press("Add a device", below: true, "A number for the new device, and the code for a phone's camera", state: "device-number") { $0.lacks("Add a device", "4 2 8 1 5 7", "The code for a phone's camera") }
+            w.rest(4)
+            try w.looks("The number is there still", within: 0) { $0.lacks("4 2 8 1 5 7") }
         }
     }
 
@@ -132,7 +137,7 @@ final class Small: Walking {
     @MainActor func testSmall() {
         Walk(self).goes { w in
             try w.starts("films", "The Inbox, with the places under it", state: "small") { _ in w.hides("Your computer", "Inbox", "Chats", "Projects", "New chat") }
-            try w.press("Bee dance.", begins: true, "The film, what is asked, and both answers", state: "small") { s in s.lacks("Draft 3", "Does she stay in the middle this time?") ?? w.hides("Close", "Full screen", "Write a note", "Approve") }
+            try w.press("Bee dance", begins: true, "The film, what is asked, and both answers", state: "small") { s in s.lacks("Draft 3", "Does she stay in the middle this time?") ?? w.hides("Close", "Full screen", "Write a note", "Approve") }
             try w.press("Write a note", "The film is still seen over the keyboard", state: "small") { s in s.lacks("What should change here?") ?? w.hides("Play", "Cancel") }
             try w.starts("films", at: Walk.chat("bee"), "A chat with its pill and its box", state: "small") { s in s.lacks("Message") ?? w.hides("Look", "More") }
             try w.step("Press the box", "The keyboard, and what was said over it", state: "small") { try w.field("Message").tap() } why: { s in w.app.keyboards.firstMatch.exists ? s.lacks("Bee dance") : "there is no keyboard" }

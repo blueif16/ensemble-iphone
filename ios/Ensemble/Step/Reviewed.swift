@@ -5,6 +5,18 @@ import Foundation
 nonisolated enum Reviewed {
     static func name(_ path: String) -> String { path.split { $0 == "/" || $0 == "\\" }.last.map(String.init) ?? path }
 
+    /// The same as a person says it: "Storyboard" for "boards/STORYBOARD.md", "Bee dance 2" for "bee-dance_2.mp4". An address stays as it is
+    static func called(_ path: String) -> String {
+        let name = name(path)
+        if Review.isWeb(path) { return name }
+        let bare = name.firstMatch(of: /(.+)\.[A-Za-z][A-Za-z0-9]{0,4}$/).map { String($0.1) } ?? name
+        // What joins words is a space, and what joins numbers stays: a date
+        var words = bare.replacing(/([^0-9])[-_]+|[-_]+([^0-9])/) { "\($0.1 ?? "") \($0.2 ?? "")" }.trimmingCharacters(in: .whitespaces)
+        // A name all in capitals is one that is only written so. Four of them may be one: SPEC, TODO, HTML
+        if words.count > 4, words == words.uppercased() { words = words.lowercased() }
+        return words.isEmpty ? name : words.prefix(1).uppercased() + words.dropFirst()
+    }
+
     /// The person's notes as those words, each with what it is about: the beginning of the passage, the second, the picture, and the spot in it
     @MainActor static func words(_ notes: [Note]) -> String {
         notes.map { x in
@@ -39,7 +51,7 @@ nonisolated extension Review {
     func step(_ id: String) -> Step {
         let front = front, film = Kinds.isFilm(front.first)
         return Step(
-            id: id, label: Reviewed.name(path), status: .waiting, ask: "approve", view: Self.isText(front.first ?? "") ? "document" : nil, show: front.first, pictures: Kinds.isPicture(front.first) ? front : [],
+            id: id, label: Reviewed.called(path), status: .waiting, ask: "approve", view: Self.isText(front.first ?? "") ? "document" : nil, show: front.first, pictures: Kinds.isPicture(front.first) ? front : [],
             rounds: [Round(show: front.first, look: why, picture: film ? front.first.map { "\($0)#t=0" } : nil)])
     }
     /// What there is besides, in the order in which it was named

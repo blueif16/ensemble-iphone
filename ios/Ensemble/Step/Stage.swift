@@ -78,7 +78,7 @@ nonisolated extension Color {
 struct OnPicture: View {
     let words: String
     var body: some View {
-        Text(words).type(.small).foregroundStyle(.white).multilineTextAlignment(.center)
+        Text(words).type(.small).barLetters().foregroundStyle(.white).multilineTextAlignment(.center)
             .padding(.horizontal, 14).padding(.vertical, 6).background(.overPicture, in: .rect(cornerRadius: 18, style: .continuous)).padding(12)
     }
 }

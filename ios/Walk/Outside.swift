@@ -33,17 +33,18 @@ final class Outside: Walking {
             try w.starts("films", "The Inbox") { $0.lacks("Three things wait for you") }
             try w.turnsNoticesOn()
             try w.step("A notification comes about a film", "What is asked, under the name of its chat", on: w.phone, within: 15, state: "notice") { try w.tell("!ring film 1") } why: { $0.lacks("Bee dance", "Does she stay in the middle this time?") }
-            for (name, title, buttons, state) in [("film", "Bee dance", ["Write a note"], "notice-film"), ("question", "Title ideas", ["Low Water", "Slack Tide"], "notice-question"), ("permission", "Summer promo", ["Allow", "Don't allow"], "notice-permission")] {
-                w.tries(state) {
-                    XCUIDevice.shared.press(.home)
-                    w.app.activate()
-                    try w.step("Another one comes, and one holds it", "It opens, and has its buttons", on: w.phone, within: 12, state: state) {
-                        try w.tell("!ring \(name) 1")
-                        guard let one = w.banner(title) else { throw Trouble("no notification came") }
-                        one.press(forDuration: 1.5)
-                        w.rest(1.5)
-                    } why: { s in buttons.first { !s.has($0) }.map { "there is no “\($0)”" } }
-                }
+            // The page of the opened one and its buttons are the app's own (NoticeAnswers/). Where there is nothing but words to give, iOS opens the field at once
+            for (name, title, says, state) in [("film", "Bee dance", ["Does she stay in the middle this time?", "What should change?"], "notice-film"),
+                                               ("question", "Title ideas", ["Which title should I set on the poster?", "Low Water", "The Last Ferry", "Slack Tide"], "notice-question"),
+                                               ("permission", "Summer promo", ["winget install ffmpeg", "Allow", "Don't allow"], "notice-permission")] {
+                XCUIDevice.shared.press(.home)
+                w.app.activate()
+                try w.step("Another one comes, and one holds it", "It opens, with all that is asked and what one can answer", on: w.phone, within: 12, state: state) {
+                    try w.tell("!ring \(name) 1")
+                    guard let one = w.banner(title) else { throw Trouble("no notification came") }
+                    one.press(forDuration: 1.5)
+                    w.rest(1.5)
+                } why: { s in says.first { !s.has($0) }.map { "“\($0)” isn't there" } }
             }
             XCUIDevice.shared.press(.home)
             w.app.activate()
@@ -69,15 +70,19 @@ final class Outside: Walking {
                 try w.step("Open Photos, and a photo in it", "A button that shares it", on: photos, within: 20) {
                     photos.launch()
                     for words in ["Continue", "Not Now", "Get Started"] where photos.buttons[words].waitForExistence(timeout: 4) { photos.buttons[words].tap() }
-                    let one = photos.descendants(matching: .image).matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-                    guard one.waitForExistence(timeout: 20) else { throw Trouble("Photos shows no photo") }
-                    one.tap()
+                    try w.touches(.image, "Photo", in: photos)
                 } why: { s in s.button("Share") ? nil : "there is no “Share”" }
-                try w.press("Share", in: photos, "Ensemble is among the apps", on: photos, within: 15) { $0.lacks("Ensemble") }
-                try w.step("Press Ensemble", "What it is for, and where it should go", on: photos, within: 20, state: "share") {
-                    let one = photos.descendants(matching: .any).matching(NSPredicate(format: "label == 'Ensemble'")).firstMatch
-                    one.tap()
-                } why: { $0.lacks("Where should it go?") }
+                try w.step("Press “Share”, and go through the apps", "Ensemble is among them", on: photos) {
+                    try w.find("Share", in: photos).tap()
+                    w.rest(3)
+                    for _ in 0..<4 {
+                        guard let seen = try? Seen(photos), !seen.has("Ensemble"), let app = ["Reminders", "Messages", "Mail", "More"].lazy.compactMap({ seen.place(of: .any, $0) }).first else { break }
+                        let row = photos.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: photos.frame.width * 0.85, dy: app.midY))
+                        row.press(forDuration: 0.05, thenDragTo: row.withOffset(CGVector(dx: photos.frame.width * -0.7, dy: 0)))
+                        w.rest(1)
+                    }
+                } why: { $0.lacks("Ensemble") }
+                try w.step("Press Ensemble", "What it is for, and where it should go", on: photos, within: 20, state: "share") { try w.touches(.any, "Ensemble", in: photos) } why: { $0.lacks("Where should it go?") }
             }
             XCUIDevice.shared.press(.home)
         }
@@ -102,10 +107,10 @@ final class Outside: Walking {
                     w.phone.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Ensemble' AND elementType IN %@", [XCUIElement.ElementType.cell, .button, .staticText].map(\.rawValue) as NSArray)).firstMatch.tap()
                 } why: { $0.lacks("What waits for you") }
                 try w.step("Add it", "How much waits, on the home screen", on: w.phone, within: 12, state: "widget-home") {
-                    try w.find("Add Widget", begins: true, in: w.phone).tap()
+                    try w.touches(.button, "Add Widget", in: w.phone)
                     w.rest(1.5)
                     if let done = try? w.find("Done", in: w.phone, within: 3) { done.tap() }
-                } why: { $0.lacks("Bee dance") }
+                } why: { $0.lacks("What waits for you") ?? $0.still("Add Widget", "Search Widgets") }
             }
             w.cannot("widget-lock", "Not tried: iOS adds one only in its own editor of the lock screen. Look on a real phone.")
         }
@@ -139,11 +144,24 @@ final class Outside: Walking {
             try w.starts("films", at: Walk.draft("bee", "film"), "A film's draft") { $0.lacks("Approve") }
             guard (try? w.find("Speak a note", within: 4)) != nil else { return w.cannot("speaking", "The simulator can't write down what is said, and the app offers it only where it can.") }
             w.tries("speaking") {
-                try w.press("Speak a note", "iOS asks for the microphone, or it listens", on: w.phone, within: 6) { _ in nil }
-                w.answers("Allow", within: 3)
-                w.answers("OK", within: 1)
-                try w.looks("It listens", within: 4, state: "speaking") { s in s.value(of: "Speak a note") == "Listening" || s.has("Listening") || s.has("Press again when you're done") ? nil : s.lacks("Listening") }
+                try w.step("Press “Speak a note”, and allow the microphone", "How it is done, or that the language isn't there yet", within: 1) {
+                    try w.find("Speak a note").tap()
+                    if !w.answers("Allow") { w.answers("OK", within: 1) }
+                    w.rest(1.5)
+                } why: { $0.lacks("Speak a note") }
+                // It may take iOS a while to have the language
+                for _ in 0..<4 where !w.hears {
+                    w.rest(6)
+                    try w.find("Speak a note").tap()
+                    w.rest(1)
+                }
+                try w.looks("It listens", within: 0, state: "speaking") { _ in w.hears ? nil : "it doesn't listen. Why, stands over the button in the picture" }
             }
         }
     }
+}
+
+private extension Walk {
+    /// While the microphone is on, the button says so
+    var hears: Bool { (try? Seen(app))?.value(of: "Speak a note") == "Listening" }
 }

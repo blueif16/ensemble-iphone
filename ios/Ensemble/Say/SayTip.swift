@@ -37,7 +37,7 @@ extension View {
 struct SayLine: View {
     let saying: Saying
     let hold: String
-    var body: some View { SayTip(saying: saying, hold: hold).padding(.horizontal, saying.stays ? 96 : Space.edge).frame(maxWidth: .infinity, minHeight: Size.touch) }
+    var body: some View { SayTip(saying: saying, hold: hold).padding(.horizontal, saying.stays ? 96 : Space.edge).frame(maxWidth: .infinity, minHeight: Size.touch).dynamicTypeSize(...DynamicTypeSize.accessibility1) }
 }
 
 private struct OverRow: View {
@@ -48,7 +48,7 @@ private struct OverRow: View {
         let isThere = saying.says(hold: hold) != nil
         SayTip(saying: saying, hold: hold).padding(.horizontal, Space.edge).padding(.top, 36).padding(.bottom, 12).frame(maxWidth: .infinity)
             .background { if isThere { LinearGradient(stops: [.init(color: .paper.opacity(0), location: 0), .init(color: .paper, location: 0.4)], startPoint: .top, endPoint: .bottom).transition(.opacity) } }
-            .animation(.ease, value: isThere).allowsHitTesting(false)
+            .animation(.ease, value: isThere).allowsHitTesting(false).dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

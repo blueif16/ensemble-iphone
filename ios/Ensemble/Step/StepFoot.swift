@@ -10,7 +10,8 @@ struct StepFoot: View {
     var body: some View {
         VStack(spacing: Space.card) {
             if desk.writes { NoteBox(desk: desk) } else {
-                AwayPill().padding(.horizontal, Space.float).givesWay(to: desk.saying)
+                // Large letters leave the film no room beside it here, so then it stands on the paper (StepWords)
+                if !text.isAccessibilitySize { AwayPill().padding(.horizontal, Space.float).givesWay(to: desk.saying) }
                 if let foot = desk.foot { acts(foot).transition(.opacity) }
             }
         }
@@ -82,7 +83,7 @@ private struct Beside<Buttons: View>: View {
     @ViewBuilder let buttons: Buttons
     var body: some View {
         let all = under ? AnyLayout(VStackLayout(spacing: Space.card)) : AnyLayout(HStackLayout(spacing: Space.card))
-        all { buttons }.padding(.horizontal, Space.float)
+        all { buttons.barLetters() }.padding(.horizontal, Space.float)
     }
 }
 /// A button's words, as wide and as high as these are
@@ -97,14 +98,18 @@ private struct Half: View {
 private struct NoteBox: View {
     let desk: StepDesk
     @FocusState private var writes: Bool
+    @Environment(\.dynamicTypeSize) private var text
 
     var body: some View {
         if let note = desk.notes.writing {
-            let old = note.old == true
+            // The largest letters need the whole line, and what they are about has to stay in sight over the keyboard
+            let old = note.old == true, large = text.isAccessibilitySize
+            let at = desk.where(note).map { Text($0).type(.strong).monospacedDigit().foregroundStyle(.youInk).fixedSize() }
             VStack(alignment: .leading, spacing: 6) {
+                if large { at.barLetters().padding(.horizontal, 4) }
                 HStack(alignment: .bottom, spacing: 10) {
-                    if let at = desk.where(note) { Text(at).type(.strong).monospacedDigit().foregroundStyle(.youInk).fixedSize().padding(.vertical, 10) }
-                    MessageField(note.at == nil && note.place == nil ? W.noteWhole : W.noteHere, text: Binding { note.words } set: { desk.type($0) }, label: W.noteHere).focused($writes).padding(.vertical, 2)
+                    if !large { at.padding(.vertical, 10) }
+                    MessageField(note.at == nil && note.place == nil ? W.noteWhole : W.noteHere, text: Binding { note.words } set: { desk.type($0) }, lines: large ? 1...2 : 1...5, label: W.noteHere).focused($writes).padding(.vertical, 2)
                     Button(action: keep) { FixedIcon(old ? .check : .up) }.buttonStyle(SendButton())
                         .disabled(note.words.allSatisfy(\.isWhitespace)).keyboardShortcut(.return, modifiers: .command).accessibilityLabel(old ? W.save : W.addNote)
                 }
@@ -114,7 +119,7 @@ private struct NoteBox: View {
                     Spacer(minLength: 0)
                     if old { Button(W.remove) { remove(note) } }
                 }
-                .buttonStyle(LinkButton()).padding(.horizontal, 4)
+                .buttonStyle(LinkButton()).padding(.horizontal, 4).dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .padding(.horizontal, Space.float).padding(.top, 14)
             .background(.paper, in: Leaf(radius: Radius.button))

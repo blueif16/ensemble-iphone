@@ -4,6 +4,9 @@ import SwiftUI
 struct StepWords: View {
     let desk: StepDesk
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var letters
+    /// The one a document begins with that an agent asks about; before it is read, and without one, its file's name
+    @State private var title: String?
 
     var body: some View {
         let lines = says
@@ -17,6 +20,7 @@ struct StepWords: View {
                 if !shown { Text(W.notHere(desk.its.called)).type(.body).foregroundStyle(.ink2) }
             }
             .padding(.horizontal, Space.edge)
+            if letters.isAccessibilitySize { AwayPill().padding(.horizontal, Space.float) }
             if case .text(let path) = desk.subject { text(path) } else if desk.isLatest || desk.came {
                 VStack(alignment: .leading, spacing: 0) { ForEach(desk.notes.list) { note in NoteRow(desk: desk, note: note) { opens(note) }.lands(note.id == desk.saying.landed).transition(.opacity) } }.padding(.horizontal, Space.edge)
             }
@@ -31,7 +35,7 @@ struct StepWords: View {
 
     @ViewBuilder private var name: some View {
         if desk.drafts.isEmpty {
-            Heading(desk.name(), .title).frame(minHeight: (desk.step?.rounds.count ?? 0) > 1 ? Size.touch : 0).padding(.horizontal, Space.edge)
+            Heading(title ?? desk.name(), .title).frame(minHeight: (desk.step?.rounds.count ?? 0) > 1 ? Size.touch : 0).padding(.horizontal, Space.edge)
         } else {
             // The newest first, and as large as a name alone, since that is what they are
             ScrollView(.horizontal, showsIndicators: false) {
@@ -105,7 +109,7 @@ struct StepWords: View {
         let own = notes.filter { StepDesk.line($0.place) != nil && ($0.of?.isEmpty != false || $0.of == version) }, others = notes.filter { note in !own.contains { $0.id == note.id } }
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(others) { note in NoteRow(desk: desk, note: note) { opens(note) }.padding(.horizontal, Space.edge) }
-            TextPage(chat: desk.chat, path: path, notes: own, at: StepDesk.line(desk.notes.writing?.place), onnote: opens, ontap: desk.takesNotes && desk.isLatest ? { line, quote in desk.begin(place: "\(path)#L\(line)", quote: quote) } : nil)
+            TextPage(chat: desk.chat, path: path, notes: own, at: StepDesk.line(desk.notes.writing?.place), title: desk.review == nil ? nil : $title, onnote: opens, ontap: desk.takesNotes && desk.isLatest ? { line, quote in desk.begin(place: "\(path)#L\(line)", quote: quote) } : nil)
                 .id("\(path)|\(version ?? "")").padding(.top, Space.inside)
         }
     }
@@ -129,10 +133,13 @@ private struct NoteRow: View {
     let desk: StepDesk
     let note: Note
     let act: () -> Void
+    @Environment(\.dynamicTypeSize) private var text
 
     var body: some View {
+        // With the largest letters where it is stands over what it says
+        let beside = text.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 14))
         Button(action: act) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
+            beside {
                 if let at = desk.where(note) { Text(at).type(.strong).monospacedDigit().foregroundStyle(.youInk).fixedSize() }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: note.words).type(.body).foregroundStyle(.ink)

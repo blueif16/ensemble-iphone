@@ -24,15 +24,17 @@ private struct ProjectRow: View {
     let project: Project
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
+    @Environment(\.dynamicTypeSize) private var text
 
     var body: some View {
         let chats = phone.chats(in: project.id)
+        // With the largest letters the picture goes under the words
+        let beside = text.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.card)) : AnyLayout(HStackLayout(spacing: 16))
         Button { ways.go(.project(project.id)) } label: {
-            HStack(spacing: 16) {
+            beside {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(project.title).type(.title).foregroundStyle(.ink).lineLimit(2)
-                    Text(chats.isEmpty ? W.noChats : W.chatsIn(chats.count)).type(.small).foregroundStyle(.ink2)
-                    There(project.id)
+                    Text(project.title).type(.title).foregroundStyle(.ink).lineLimit(text.lines(2))
+                    SaysWhere(chats.isEmpty ? W.noChats : W.chatsIn(chats.count), in: .ink2, at: project.id).type(.small)
                 }
                 .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 if let made = chats.made { Thumb(chat: made.chat, path: made.path) }
