@@ -43,6 +43,13 @@
 			remoteGlobalIDString = E5E000000000000000000045;
 			remoteInfo = EnsembleLive;
 		};
+		E5E000000000000000000079 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E5E000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E000000000000000000041;
+			remoteInfo = Ensemble;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -69,6 +76,7 @@
 		E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleNoticeAnswers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5E000000000000000000025 /* EnsembleShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5E000000000000000000026 /* EnsembleLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5E000000000000000000027 /* EnsembleWalk.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnsembleWalk.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -256,6 +264,11 @@
 			path = Live;
 			sourceTree = "<group>";
 		};
+		E5E000000000000000000039 /* Walk */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Walk;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -295,6 +308,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E5E000000000000000000162 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -306,6 +326,7 @@
 				E5E000000000000000000036 /* NoticeAnswers */,
 				E5E000000000000000000037 /* Share */,
 				E5E000000000000000000038 /* Live */,
+				E5E000000000000000000039 /* Walk */,
 				E5E000000000000000000034 /* Frameworks */,
 				E5E000000000000000000035 /* Products */,
 			);
@@ -327,6 +348,7 @@
 				E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */,
 				E5E000000000000000000025 /* EnsembleShare.appex */,
 				E5E000000000000000000026 /* EnsembleLive.appex */,
+				E5E000000000000000000027 /* EnsembleWalk.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -449,6 +471,29 @@
 			productReference = E5E000000000000000000026 /* EnsembleLive.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		E5E000000000000000000046 /* EnsembleWalk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000087 /* Build configuration list for PBXNativeTarget "EnsembleWalk" */;
+			buildPhases = (
+				E5E000000000000000000161 /* Sources */,
+				E5E000000000000000000162 /* Frameworks */,
+				E5E000000000000000000163 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E5E00000000000000000007A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000039 /* Walk */,
+			);
+			name = EnsembleWalk;
+			packageProductDependencies = (
+			);
+			productName = EnsembleWalk;
+			productReference = E5E000000000000000000027 /* EnsembleWalk.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -474,6 +519,10 @@
 					E5E000000000000000000045 = {
 						CreatedOnToolsVersion = 26.0;
 					};
+					E5E000000000000000000046 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = E5E000000000000000000041;
+					};
 				};
 			};
 			buildConfigurationList = E5E000000000000000000081 /* Build configuration list for PBXProject "Ensemble" */;
@@ -495,6 +544,7 @@
 				E5E000000000000000000043 /* EnsembleNoticeAnswers */,
 				E5E000000000000000000044 /* EnsembleShare */,
 				E5E000000000000000000045 /* EnsembleLive */,
+				E5E000000000000000000046 /* EnsembleWalk */,
 			);
 		};
 /* End PBXProject section */
@@ -529,6 +579,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E5E000000000000000000159 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000163 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -573,6 +630,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E5E000000000000000000161 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -595,6 +659,11 @@
 			isa = PBXTargetDependency;
 			target = E5E000000000000000000045 /* EnsembleLive */;
 			targetProxy = E5E000000000000000000077 /* PBXContainerItemProxy */;
+		};
+		E5E00000000000000000007A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E000000000000000000041 /* Ensemble */;
+			targetProxy = E5E000000000000000000079 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -828,6 +897,28 @@
 			};
 			name = Release;
 		};
+		E5E00000000000000000009D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).walk";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Ensemble;
+			};
+			name = Debug;
+		};
+		E5E00000000000000000009E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).walk";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Ensemble;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -881,6 +972,15 @@
 			buildConfigurations = (
 				E5E00000000000000000009B /* Debug */,
 				E5E00000000000000000009C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000087 /* Build configuration list for PBXNativeTarget "EnsembleWalk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E00000000000000000009D /* Debug */,
+				E5E00000000000000000009E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -9,6 +9,8 @@ import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { only, read } from "./errors.mjs";
 import * as pages from "./pages.mjs";
+import { walked, why } from "./walked.mjs";
+import { STATES, WAYS } from "./ways.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url)), ios = join(here, "../.."), { DEVICES, LOOKS, PAGES } = pages;
 const root = mkdtempSync(join(tmpdir(), "ensemble-ci-trial-"));
@@ -31,14 +33,22 @@ const json = (at, name) => JSON.parse(readFileSync(join(at, name), "utf8"));
 
 test("nothing starts it but a person, and only where it costs nothing", () => {
   const workflow = readFileSync(join(ios, "../.github/workflows/iphone.yml"), "utf8");
-  assert.match(workflow, /\non:\n  workflow_dispatch:\n\n/);
+  const on = /\non:\n((?:  .*\n)+)/.exec(workflow)[1];
+  assert.deepEqual(on.match(/^  \w+/gm), ["  workflow_dispatch"]);
+  assert.doesNotMatch(workflow, /secrets|github\.token|GITHUB_TOKEN/);
   assert.match(workflow, /\n    if: \$\{\{ !github\.event\.repository\.private \}\}\n/);
 });
 test("the scheme that is built takes in every target of the project", () => {
   const { objects, rootObject } = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(ios, "Ensemble.xcodeproj/project.pbxproj")], { encoding: "utf8" }));
-  const [app, ...others] = objects[rootObject].targets, needs = objects[app].dependencies.map((id) => objects[id].target);
+  const [app, ...others] = objects[rootObject].targets, needs = (id) => objects[id].dependencies.map((x) => objects[x].target), walk = others.pop();
   assert.equal(objects[app].name, "Ensemble");
-  assert.deepEqual(needs.sort(), others.sort());
+  assert.deepEqual(needs(app).sort(), others.sort());
+  // What uses the app is built beside it, and never with what people get
+  assert.equal(objects[walk].productType, "com.apple.product-type.bundle.ui-testing");
+  assert.deepEqual(needs(walk), [app]);
+  const scheme = readFileSync(join(ios, "Ensemble.xcodeproj/xcshareddata/xcschemes/Ensemble.xcscheme"), "utf8"), part = (name) => scheme.split(new RegExp(`</?${name}\\b`))[1];
+  const named = (text) => [...new Set([...text.matchAll(/BlueprintIdentifier = "(\w+)"/g)].map((x) => x[1]))];
+  assert.deepEqual([named(part("BuildAction")), named(part("TestAction")), named(part("ArchiveAction"))], [[app], [walk], []]);
 });
 
 // ---------- the pages ----------
@@ -59,6 +69,18 @@ test("every screen that has an address is photographed, and what it shows is in 
     if (step && !p.address.includes("/files/")) assert.ok(sample.includes(`"${step}"`), `${p.name}: ${step}`);
   }
   assert.equal(new Set(PAGES.map((p) => p.name)).size, PAGES.length);
+});
+
+// ---------- the ways through the app ----------
+
+test("every way is a test and every test a way, and every state is photographed or has a reason", () => {
+  const tests = readdirSync(join(ios, "Walk")).map((f) => readFileSync(join(ios, "Walk", f), "utf8"));
+  const found = tests.flatMap((text) => text.split(/\nfinal class /).slice(1).flatMap((its) => [...its.matchAll(/func test(\w+)\(\)/g)].map((x) => `${/^\w+/.exec(its)[0]}/${x[1]}`)));
+  assert.deepEqual(found.sort(), WAYS.map((w) => `${w.in}/${w.name}`).sort());
+  const swift = tests.join("\n"), listed = Object.values(STATES).flatMap(Object.keys);
+  assert.equal(new Set(listed).size, listed.length);
+  for (const key of listed) assert.ok(swift.includes(`"${key}"`), `${key} is in no way`);
+  for (const [, key] of swift.matchAll(/(?:state: |cannot\(|tries\()"([^"]+)"/g)) assert.ok(listed.includes(key), `${key} isn't in STATES`);
 });
 
 // ---------- the errors ----------
@@ -157,7 +179,7 @@ test("the sample in the Release build stops the run, and so does a search that w
 function scripts(name, left) {
   const few = join(root, `scripts-${name}/ios/dev/ci`);
   mkdirSync(few, { recursive: true });
-  for (const name of ["errors.mjs", "page.mjs", "pictures.mjs"]) copyFileSync(join(here, name), join(few, name));
+  for (const name of ["errors.mjs", "page.mjs", "pictures.mjs", "simulator.mjs", "walk.mjs", "walked.mjs", "ways.mjs"]) copyFileSync(join(here, name), join(few, name));
   writeFileSync(join(few, "shared.mjs"), readFileSync(join(here, "shared.mjs"), "utf8").replace(/MOST = [\d.]+;/, `MOST = ${left / 60};`));
   writeFileSync(join(few, "pages.mjs"), Object.entries({ ...pages, PAGES: PAGES.filter((p) => ["inbox", "chats", "projects", "account"].includes(p.name)) })
     .map(([name, its]) => `export const ${name} = ${JSON.stringify(its)};\n`).join(""));
@@ -187,7 +209,7 @@ else if (does === "ui") writeFileSync(look, a.slice(1).join(" "));
 else if (does === "launch") {
   const said = openSync(a.find((x) => x.startsWith("--stderr=")).slice(9), "w");
   const app = spawn(process.execPath, ["--input-type=module", "-e", \`import { readFileSync, writeFileSync } from "node:fs";
-    let open; setTimeout(() => process.exit(), 60e3); setInterval(() => { let now; try { now = readFileSync(process.env.SAMPLE, "utf8"); } catch { return; } if (now === open) return;
+    let open; setTimeout(() => process.exit(), 60e3); setInterval(() => { let now; try { now = readFileSync(process.env.SAMPLE, "utf8"); } catch { return; } if (!now || now === open) return;
       if (now === ${JSON.stringify(dies ?? "")} || ${JSON.stringify(dies)} === "all") { console.error("Fatal error: Index out of range"); process.exit(5); }
       open = now; writeFileSync(process.env.SAMPLE + ".open", now); }, 20);\`],
     { detached: true, stdio: ["ignore", "ignore", said], env: { SAMPLE: process.env.SIMCTL_CHILD_SAMPLE } });
@@ -266,6 +288,79 @@ describe("the pictures", { concurrency: 3 }, () => {
   });
 });
 
+// ---------- the ways ----------
+
+// `xcodebuild test-without-building` with tests that write down what theirs would: Film works and asks the Mac for something, Choice finds something wrong and
+// Permission ends in the middle. Share fails on what is iOS's own
+const tests = `#!${process.execPath}
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const at = process.env.TEST_RUNNER_WALK, args = process.argv.slice(2), sleep = (ms) => new Promise((yes) => setTimeout(yes, ms));
+if (args[0] !== "test-without-building" || !existsSync(args[args.indexOf("-xctestrun") + 1])) process.exit(64);
+const picture = (name) => { copyFileSync(${JSON.stringify(join(ios, "Ensemble/Resources/Sky/moon.png"))}, join(at, name)); return name; };
+const wish = async (words) => { writeFileSync(join(at, "wishes/one"), words); while (!existsSync(join(at, "wishes/one.done"))) await sleep(20); const said = readFileSync(join(at, "wishes/one.done"), "utf8"); writeFileSync(join(at, "said"), said); };
+const did = (name, its) => ({ did: "Press <" + name + ">", sees: "What comes", ok: true, picture: picture(name + "-01.png"), ...its });
+const WHAT = {
+  Film: async () => { await wish("motion on"); return [did("Film", { state: "step-note" }), { ends: true }]; },
+  Choice: () => { writeFileSync(join(at, "Choice-01.txt"), "tree"); return [did("Choice", { ok: false, why: "“Submit” isn't there", tree: "Choice-01.txt", state: "chat-picked" }), { ends: true }]; },
+  Permission: () => [did("Permission", {})],
+  Share: () => [did("Share", { ok: false, ios: true, why: "Photos shows no photo", state: "share" }), { state: "share", cannot: "didn't get there" }, { ends: true }],
+  Order: () => [{ order: "Inbox", items: ["Inbox, button"], picture: picture("Order-01.png") }, { ends: true }],
+};
+for (const one of args.filter((x) => x.startsWith("-only-testing:"))) {
+  const name = one.split("/").at(-1).replace("test", "");
+  writeFileSync(join(at, name + ".jsonl"), [{ begins: true }, ...(await WHAT[name]?.() ?? [{ ends: true }])].map((x) => JSON.stringify(x) + "\\n").join(""));
+}
+process.exit(65);
+`;
+const phones = (at, has) => `#!/bin/zsh
+print -r -- "\${@:2}" >> ${at}/calls
+case $2 in
+  list) echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-2":[${has.map((name) => `{"name":"${name}","udid":"had"}`).join()}]}}';;
+  create) echo made;;
+esac
+`;
+async function goes(name, has = ["iPhone 17 Pro"], ...ways) {
+  const at = folder(name), app = join(at, "sim/Build/Products/Debug-iphonesimulator/Ensemble.app");
+  program(at, "xcodebuild", tests);
+  program(at, "xcrun", phones(at, has));
+  writeFileSync(join(at, "package.json"), '{"type":"module"}');
+  mkdirSync(app, { recursive: true });
+  writeFileSync(join(at, "sim/Build/Products/Ensemble_iphonesimulator26.5-arm64.xctestrun"), "");
+  const did = await start(at, process.execPath, [join(scripts(name, 300), "walk.mjs"), at, ...ways]);
+  return { at, did, its: existsSync(join(at, "walk.json")) ? json(at, "walk.json").all : [], calls: readFileSync(join(at, "calls"), { encoding: "utf8", flag: "a+" }) };
+}
+test("the ways are gone, the small phone is made, the Mac does what a test asks for, and what didn't work is told", async () => {
+  const { at, did, its, calls } = await goes("walks");
+  assert.equal(did.status, 1);
+  assert.equal(its.length, WAYS.length, did.stderr);
+  assert.match(calls, /^create iPhone SE \(3rd generation\) com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-SE-3rd-generation com\.apple\.CoreSimulator\.SimRuntime\.iOS-26-2$/m);
+  assert.match(calls, /^spawn had defaults write com\.apple\.Accessibility ReduceMotionEnabled -bool true$/m);
+  assert.equal(readFileSync(join(at, "walk-0/said"), "utf8"), "");
+  assert.deepEqual(its.map((w) => [w.name, why(w)]).filter(([, x]) => x), [["Choice", "Press <Choice>: “Submit” isn't there"], ["Permission", "it was ended after “Press <Permission>”"]]);
+  const { html, short } = walked(json(at, "walk.json"));
+  assert.match(short, new RegExp(`^${WAYS.length - 2} of ${WAYS.length} ways work, 1 of \\d+ states$`));
+  for (const [, src] of html.matchAll(/<img src="([^"]+)"/g)) assert.ok(existsSync(join(at, "result", src)), src);
+  assert.match(html, /Press &#60;Film&#62;/);
+  assert.match(html, /didn't get there<\/p><figcaption><i>The share sheet/);
+  assert.match(html, /<ol><li>Inbox, button<\/li><\/ol>/);
+});
+test("only the ways that are asked for, and none that there isn't", async () => {
+  const some = await goes("some", ["iPhone 17 Pro"], "Film", "Order");
+  assert.equal(some.did.status, 0, some.did.stderr);
+  assert.deepEqual(some.its.map((w) => w.name), ["Film", "Order"]);
+  assert.doesNotMatch(some.calls, /^create/m);
+  const none = await goes("none", ["iPhone 17 Pro"], "Flim");
+  assert.equal(none.did.status, 1);
+  assert.match(none.did.stderr, /no such way: Flim/);
+});
+test("without the simulator each way says why it wasn't gone", async () => {
+  const { its, did } = await goes("no phone", []);
+  assert.equal(did.status, 1);
+  assert.match(why(its[0]), /no simulator called iPhone 17 Pro/);
+  assert.equal(why(its.at(-1)), null); // the small one is made
+});
+
 // ---------- the page ----------
 
 test("the page has the errors, or the pictures with what is missing, and holds signs of any kind", async () => {
@@ -281,14 +376,18 @@ test("the page has the errors, or the pictures with what is missing, and holds s
   const one = await page(failed);
   assert.match(one.html, /'Array&#60;Int&#62;' &#38; &#34;x&#34; \(only for the simulator\)/);
   assert.match(one.html, /The pictures weren't started: the app has to compile first/);
+  assert.match(one.html, /The ways weren't started: the app has to compile first/);
   assert.match(one.summary, /^### 1 error, no warnings\n[^]*A\.swift:1:2/);
 
   writeFileSync(join(good, "errors.json"), JSON.stringify({ errors: [], warnings: [] }));
+  copyFileSync(join(root, "walks/walk.json"), join(good, "walk.json"));
   const two = await page(good);
   const total = count * DEVICES.length, missing = LOOKS.length * DEVICES.length;
-  assert.equal(two.html.match(/<img /g).length, total - missing);
-  for (const [, src] of two.html.matchAll(/<img src="([^"]+)"/g)) assert.ok(existsSync(join(good, "result", src)), src);
+  const pictures = [...two.html.matchAll(/<img src="(pictures\/[^"]+)"/g)];
+  assert.equal(pictures.length, total - missing);
+  for (const [, src] of pictures) assert.ok(existsSync(join(good, "result", src)), src);
   assert.match(two.html, /the app ended here\nFatal error: Index out of range/);
-  assert.match(two.summary, new RegExp(`^### no errors, no warnings, ${total - missing} of ${total} pictures\n`));
+  assert.match(two.summary, /\| doesn't \| Answer a question with a choice\. Press <Choice>/);
+  assert.match(two.summary, new RegExp(`^### no errors, no warnings, \\d+ of \\d+ ways work, \\d+ of \\d+ states, ${total - missing} of ${total} pictures\n`));
   assert.match(two.summary, /- projects, small, dark: not tried again/);
 });

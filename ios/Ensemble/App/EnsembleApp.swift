@@ -6,7 +6,7 @@ struct EnsembleApp: App {
     /// What the app keeps on this phone
     private static let folder = URL.applicationSupportDirectory.appending(path: "Ensemble")
     @State private var phone: Phone
-    @State private var signedIn = SignedIn(folder: EnsembleApp.folder.appending(path: "account"))
+    @State private var signedIn: SignedIn
     @State private var ways = Ways()
     @State private var code: String?
     /// What this phone keeps has been read: before that nothing is known, not even whether it is connected
@@ -14,8 +14,14 @@ struct EnsembleApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
-        let phone = Phone(folder: Self.folder)
+        #if DEBUG
+        let phone = Sampled.phone ?? Phone(folder: Self.folder), signedIn = Sampled.signedIn ?? SignedIn(folder: Self.folder.appending(path: "account"))
+        #else
+        let phone = Phone(folder: Self.folder), signedIn = SignedIn(folder: Self.folder.appending(path: "account"))
+        #endif
         _phone = State(initialValue: phone)
+        signedIn.phone = phone
+        _signedIn = State(initialValue: signedIn)
         // For an answer on a notification iOS starts the app behind the others, without any page
         AppleNotices.shared.pressed = { its, done in
             inTheBackground {
@@ -30,16 +36,18 @@ struct EnsembleApp: App {
         WindowGroup {
             ZStack {
                 Color.paper.ignoresSafeArea()
-                #if DEBUG
-                if let file = Sampled.file { Sampled(file: file) } else if known { pages }
-                #else
                 if known { pages }
-                #endif
             }
             .animation(.ease, value: known).animation(.settle, value: ways.example != nil)
             .environment(phone).environment(signedIn).environment(ways)
             .onOpenURL(perform: came)
+            #if DEBUG
+            .task { await Sampled.follows(ways) }
+            #endif
             .onAppear {
+                #if DEBUG
+                Sampled.begins()
+                #endif
                 if ways.example == nil { Phone.clearExamples() } // the app was closed in the middle of one
                 phone.notify.goes = { [ways] in ways.open($0) }
             }

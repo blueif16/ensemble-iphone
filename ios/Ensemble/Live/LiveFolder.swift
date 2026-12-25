@@ -75,6 +75,8 @@ nonisolated struct LiveFolder {
 }
 
 nonisolated extension URL {
-    /// Where a tap leads in the app. `open`: an address as the computers write it, `#/chat/…`
-    static func inApp(_ open: String?) -> URL? { open.flatMap { $0.hasPrefix("#/") ? URL(string: "ensemble:\($0)") : nil } }
+    /// Where a tap leads in the app. `open`: an address as the computers write it, `#/chat/…`. The first slash has to be there: right behind the colon
+    /// Foundation takes a `#` for a letter like any other and writes `%23`, which leads nowhere
+    static func inApp(_ open: String?) -> URL? { open.flatMap { $0.hasPrefix("#/") ? URL(string: "ensemble:/\($0)") : nil } }
+    static let inbox = inApp("#/")
 }

@@ -71,6 +71,10 @@ nonisolated struct Has: Equatable, Sendable {
     let cloud: [Copies]
     /// How much the cloud holds for one person, once the service has such a limit
     let limit: Double?
+    /// How much of that is used, in bytes, and how much of it the sealed copies are
+    let used, copied: Double
+    /// Their links to look and comment, and whether there are boards that they share
+    let links: Int, boards: Bool
 
     init?(_ v: JSON?) {
         guard let v, let person = Person(v["person"]) else { return nil }
@@ -78,6 +82,11 @@ nonisolated struct Has: Equatable, Sendable {
         devices = (v["devices"]?.list ?? []).compactMap { Device($0) }
         cloud = (v["cloud"]?.list ?? []).compactMap { Copies($0) }
         limit = v["limit"]?.number
+        nonisolated func used(_ what: String) -> Double { v["used"]?[what]?.number ?? 0 }
+        copied = used("chats") + used("files")
+        self.used = copied + used("boards") + used("phones")
+        links = v["shared"]?["links"]?.list?.count ?? 0
+        boards = v["shared"]?["boards"]?["all"]?.list?.contains { $0["by"] == .null } ?? false
     }
 
     var computers: [Device] { devices.filter { !$0.isPhone } }

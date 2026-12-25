@@ -26,7 +26,7 @@ struct WaitsView: View {
             }
         }
         .containerBackground(for: .widget) { if !isAccessory { WaitsHome.sky(shown.count, isSmall: isSmall) } }
-        .widgetURL((isSmall && shown.count == 1 ? URL.inApp(newest?.open) : nil) ?? URL.inApp("#/inbox"))
+        .widgetURL((isSmall && shown.count == 1 ? URL.inApp(newest?.open) : nil) ?? URL.inbox)
     }
 
     private var isAccessory: Bool { [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family) }

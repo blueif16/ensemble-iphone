@@ -77,15 +77,19 @@ nonisolated enum Ready {
         return CGImageDestinationFinalize(into) ? data as Data : nil
     }
 
-    /// A TIFF or a PSD: its picture byte for byte
+    /// As it is, when it doesn't say where. A TIFF that does is written anew without that: every page of it, each pixel as it was. What only changes the words
+    /// about a picture (`CGImageDestinationCopyImageSource`) leaves the place in the file's bytes, and other kinds would lose their layers or stop moving.
     private static func withoutPlace(_ source: CGImageSource, _ kind: UTType, _ file: URL, _ folder: URL) throws -> URL {
-        let all = 0..<CGImageSourceGetCount(source)
-        guard all.contains(where: { properties(source, $0)[kCGImagePropertyGPSDictionary] != nil }) else { return file }
-        let out = made(folder, file.pathExtension)
-        guard let into = CGImageDestinationCreateWithURL(out as CFURL, kind.identifier as CFString, all.count, nil),
-              CGImageDestinationCopyImageSource(into, source, [kCGImageMetadataShouldExcludeGPS: true] as CFDictionary, nil) else { throw Refused(code: "failed", words: W.placeStays) }
+        guard saysWhere(source) else { return file }
+        let out = made(folder, file.pathExtension), count = CGImageSourceGetCount(source), stays = Refused(code: "failed", words: W.placeStays)
+        guard kind == .tiff, let into = CGImageDestinationCreateWithURL(out as CFURL, kind.identifier as CFString, count, nil) else { throw stays }
+        for page in 0..<count { CGImageDestinationAddImageFromSource(into, source, page, [kCGImagePropertyGPSDictionary: NSNull(), kCGImageMetadataShouldExcludeGPS: true] as CFDictionary) }
+        guard CGImageDestinationFinalize(into) else { throw Refused(code: "failed", words: W.noSpace) }
+        guard let now = CGImageSourceCreateWithURL(out as CFURL, nil), CGImageSourceGetCount(now) == count, !saysWhere(now) else { throw stays }
         return out
     }
+
+    private static func saysWhere(_ source: CGImageSource) -> Bool { (0..<CGImageSourceGetCount(source)).contains { properties(source, $0)[kCGImagePropertyGPSDictionary] != nil } }
 
     // ---------- films and sound ----------
 

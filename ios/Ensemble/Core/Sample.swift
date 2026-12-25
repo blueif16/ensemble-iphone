@@ -4,48 +4,77 @@ import Foundation
 import ImageIO
 
 // The stand-in's computer (phone/dev/core.mjs) without a connection, for pictures and previews: one of each thing the Inbox can hold, chats in each
-// state, steps with films, pictures and a text, questions of each kind. Two computers, of which one is off.
+// state, steps with films, pictures and a text, questions of each kind. Two computers, of which one is off. Once the app wakes it (`Phone.wake`) both are
+// there and answer (SampleComputer.swift).
 extension Phone {
-    static let sample = Sample.make()
+    static let sample = Sample.make(Sample.asked)
     /// One that is connected and has nothing yet
-    static let empty = Sample.make(empty: true)
+    static let empty = Sample.make(["empty"])
 }
 
-private enum Sample {
+enum Sample {
     static let studio = String(repeating: "5a", count: 16)
     static let laptop = String(repeating: "7c", count: 16)
 
-    static func make(empty: Bool = false) -> Phone {
-        let folder = URL.temporaryDirectory.appending(path: "ensemble-sample-\(empty ? "empty" : "full")-\(ProcessInfo.processInfo.processIdentifier)")
+    /// What it is to show, by words in the environment (SCENE); none: one of each thing. Several go together, "films look":
+    /// `empty` · `clear` nothing waits · `one` a film waits · `films` two · `comes` one, and the second is still in work · `permission` · `cover` one of three
+    /// pictures is to be chosen · `long` words · `agents` three at work · `many` chats and projects · `single` only one computer · `off` that is off · `both` both are on ·
+    /// `look` this phone may only look · `everything` it may do all · `older`, `newer` the computers' Ensemble · `refuses` they take no message ·
+    /// `start` it isn't connected yet · `bell` it has just been · `signed` somebody is signed in · `login` the account is only deleted after another login
+    static let asked = Set((ProcessInfo.processInfo.environment["SCENE"] ?? "").split(separator: " ").map(String.init))
+
+    /// The computers of the one that was made last
+    private(set) static var home: SampleHome?
+
+    static func make(_ scene: Set<String>) -> Phone {
+        let folder = URL.temporaryDirectory.appending(path: "ensemble-sample-\(scene.sorted().joined(separator: "-"))-\(ProcessInfo.processInfo.processIdentifier)")
         try? FileManager.default.removeItem(at: folder)
-        let phone = Phone(folder: folder, wires: Wires(joined: { [] }, forget: { _ in }, connect: { _, _ in Silent() }, carrier: { nil }, handed: { nil }))
-        let all = empty ? [Device(id: studio, name: "Studio")] : [Device(id: studio, name: "Studio"), Device(id: laptop, name: "MacBook")]
-        phone.pretend(Joined(id: String(repeating: "0", count: 32), used: .now, rights: "take_part", computers: all, again: false), away: empty ? [:] : [laptop: .now - 47 * 60])
+        let home = SampleHome(places(scene), scene)
+        let phone = Phone(folder: folder, wires: Wires(
+            joined: { home.joined.map { [$0] } ?? [] }, forget: { _ in home.joined = nil }, connect: { _, ear in SampleWire(home, ear) }, carrier: { SampleCarrier() }, handed: { Handed.shared }))
+        Self.home = home
+        _ = phone.keep.mark() // or the first wake takes the app for new here, and forgets all of this
         phone.files.drawn = drawn
-        if empty {
-            for what in [Watched.inbox, .chats, .machine, .files, .asks] { phone.show(what, studio, []) }
-            phone.show(.machine, studio, [machine("Studio", "macOS 26", "M4 Max")])
-            return phone
+        guard let mine = home.joined else { return phone }
+        phone.pretend(mine, away: Dictionary(uniqueKeysWithValues: home.places.filter { !$0.isOn }.map { ($0.id, $0.since) }))
+        if scene.contains("bell") { phone.keep[typed: "tip"] = .bool(true) }
+        for place in home.places {
+            for what in [Watched.inbox, .chats, .machine, .files, .asks] { phone.show(what, place.id, place.shown(what.rawValue, "") ?? []) }
+            for t in place.talks { phone.show(chat: Far.far(place.id, t.chat.id), place.shown("chat", t.chat.id) ?? []) }
+            phone.give(place.id, place.projects, place.workflows)
         }
-        for (computer, talks, more) in [(studio, studioTalks, studioInbox), (laptop, laptopTalks, laptopInbox)] {
-            phone.show(.inbox, computer, talks.compactMap(\.waits) + more)
-            phone.show(.chats, computer, projects(computer) + talks.map { .chat($0.chat) })
-            for t in talks { phone.show(chat: Far.far(computer, t.chat.id), [.chat(t.chat)] + (t.chat.workflow.map { [.workflow($0)] } ?? []) + t.items) }
-        }
-        phone.show(.machine, studio, [machine("Studio", "Windows 11", "RTX 4090, 24 GB")])
-        phone.show(.machine, laptop, [machine("MacBook", "macOS 26", "M4 Pro")])
-        phone.show(.files, studio, files)
-        phone.show(.files, laptop, [])
-        phone.show(.asks, studio, [review])
-        phone.show(.asks, laptop, [])
-        phone.give(studio, [Project(id: "acme", title: "Acme", folder: "C:\\Users\\me\\Acme", last: ago(300)), Project(id: "shop", title: "shop", folder: "C:\\Users\\me\\shop", last: ago(5760))], workflows)
-        phone.give(laptop, [], [workflows[1]])
         return phone
     }
 
-    private final class Silent: Wire {
-        func send(_ frame: Frame, to computer: String) {}
-        func close() {}
+    private static func places(_ scene: Set<String>) -> [SamplePlace] {
+        if scene.contains("empty") { return [SamplePlace(studio, "Studio", machine: machine("Studio", "macOS 26", "M4 Max"))] }
+        let some = some(scene), cover = scene.contains("cover") ? [garden] : [], more = scene.contains("many") ? manyProjects : []
+        let first = SamplePlace(
+            studio, "Studio", some ?? studioTalks, more: some == nil ? studioInbox : [], machine: machine("Studio", "Windows 11", "RTX 4090, 24 GB"), files: files, asks: some == nil ? [review] : [],
+            projects: [acme, shop] + cover + more, workflows: workflows, isOn: !scene.contains("off"))
+        if !scene.isDisjoint(with: ["single", "off", "older", "newer"]) { return [first] }
+        return [first, SamplePlace(laptop, "MacBook", some == nil ? laptopTalks : [], machine: machine("MacBook", "macOS 26", "M4 Pro"), projects: [garden], workflows: [workflows[1]], isOn: scene.contains("both"))]
+    }
+
+    /// The first computer's chats where it doesn't have one of each
+    private static func some(_ scene: Set<String>) -> [Talk]? {
+        func talk(_ id: String) -> Talk { (studioTalks + laptopTalks).first { $0.chat.id == id }! }
+        let calm = ["spring", "shop1"].map(talk)
+        for word in scene {
+            switch word {
+            case "clear", "off": return calm
+            case "one": return [talk("bee")] + calm
+            case "films": return [talk("bee"), tram(waits: true), talk("harbor")] + calm
+            case "comes": return [talk("bee"), tram(waits: false)] + calm
+            case "permission": return [talk("summer")] + calm
+            case "cover": return [talk("cover")] + calm
+            case "long": return [long] + calm
+            case "agents": return [talk("appify"), tram(waits: false), drawing] + calm
+            case "many": return studioTalks + many
+            default: break
+            }
+        }
+        return nil
     }
 
     // ---------- the parts ----------
@@ -58,6 +87,7 @@ private enum Sample {
         return "item:\(count)"
     }
 
+    /// A chat, and what of it waits in the Inbox
     struct Talk {
         var chat: Chat
         var items: [Item]
@@ -77,10 +107,10 @@ private enum Sample {
         return .machine(Machine(id: "machine", name: name, system: system, graphics: graphics, agents: ["Claude", "Codex"], instances: places))
     }
 
-    private static func projects(_ computer: String) -> [Item] {
-        computer == studio
-            ? [.project(Project(id: "acme", title: "Acme", last: ago(300))), .project(Project(id: "shop", title: "shop", last: ago(5760)))]
-            : [.project(Project(id: "garden", title: "Garden book", last: ago(1500)))]
+    private static let acme = Project(id: "acme", title: "Acme", folder: "C:\\Users\\me\\Acme", last: ago(300)), shop = Project(id: "shop", title: "shop", folder: "C:\\Users\\me\\shop", last: ago(5760))
+    private static let garden = Project(id: "garden", title: "Garden book", last: ago(1500))
+    private static let manyProjects = ["Harbor", "Lantern festival", "Kitchen on wheels", "Night market", "Paper birds", "Tidal maps", "The quiet hour", "Winter menu", "Moss and stone", "Field notes"].enumerated().map {
+        Project(id: "more-\($0)", title: $1, folder: "C:\\Users\\me\\\($1)", last: ago(Double($0 + 5) * 1440))
     }
 
     private static let stills = ["frame-00-at-1.2s", "frame-01-at-3.3s", "frame-02-at-5.2s", "frame-03-at-6.6s", "frame-04-at-9s", "frame-05-at-11.2s"].map { "boards/stills/\($0).png" }
@@ -231,6 +261,46 @@ private enum Sample {
         ]),
     ]
 
+    // A second film. Its second draft waits, or its agent is still at it
+    private static let tramId = "tram"
+    static func tramWaits() -> Item {
+        .step(StepWaits(id: "tram/film", chat: tramId, title: "Night tram", step: "film", workflow: tramFlow(waits: true), picture: stills[1], seconds: 12, at: ago(0)))
+    }
+    static func tramFlow(waits: Bool) -> Flow {
+        let first = Round(version: "tram-v001.mp4@1", show: "tram-v001.mp4", picture: stills[0], seconds: 12, at: ago(50), worked: 300, you: You(did: "notes", notes: 1, first: "The rain is too loud.", at: ago(41)))
+        let second = Round(version: "tram-v002.mp4@2", show: "tram-v002.mp4", look: "Is the rain quiet enough now?", picture: stills[1], seconds: 12, at: ago(waits ? 6 : 0), worked: 260)
+        var film = film(waits ? .waiting : .doing, waits ? [first, second] : [first])
+        film.since = waits ? nil : ago(4)
+        return flow("Night tram", waits ? .yours : .agent, waits ? "Your turn" : "Working", [Step(id: "scenes", label: "Scenes", status: .done, worked: 900), film])
+    }
+    private static func tram(waits: Bool) -> Talk {
+        let flow = tramFlow(waits: waits)
+        return Talk(chat: Chat(id: tramId, title: "Night tram", agent: "Codex", state: waits ? .waiting : .working, doing: waits ? nil : "Rendering the film", since: ago(waits ? 6 : 4), last: ago(waits ? 6 : 1), workflow: flow), items: [
+            person("A film about the last tram at night, in the rain.", 60), agent("Draft 1 is ready.", 50), person("The rain is too loud.", 41),
+        ] + (waits ? [agent("Draft 2 is ready, with half of the rain.", 6)] : []), waits: waits ? tramWaits() : nil)
+    }
+
+    private static let drawing = Talk(chat: Chat(id: "drawing", title: "Drawings for the menu", agent: "Claude", state: .working, doing: "Drawing the soups", since: ago(3), last: ago(1)), items: [person("Draw the eight dishes of the winter menu.", 4)])
+
+    // Words as long as people and agents write them
+    private static let long: Talk = {
+        let title = "The film for the opening of the new harbor museum in the old customs house"
+        let q = Question(id: "q9", chat: "long", title: title, words: "The museum has sent two versions of the text for the last scene, and they don't agree about the year in which the customs house was built. Which one should I follow?", choices: [
+            Choice(id: "a", label: "The one from the museum's own archive, which says 1874", about: "It has the architect's name too, so I would take it"),
+            Choice(id: "b", label: "The one on the sign beside the door, which says 1881"),
+        ], own_words: true, at: ago(3))
+        return Talk(chat: Chat(id: "long", title: title, agent: "Claude", state: .waiting, asks: .question, since: ago(3), last: ago(3)), items: [
+            person("Here are the two texts for the last scene. Take the right one, and tell me when something in them isn't clear to you.", 8), .question(q),
+        ], waits: .question(q))
+    }()
+
+    private static let many: [Talk] = (1...60).map { i in
+        let what = ["Sketches for the stage", "Sound of the old lift", "Letters for the shop window", "A map of the bakery's vans", "Colours for the ferry timetable", "Pictures from the workshop"][i % 6]
+        return Talk(chat: Chat(id: "many-\(i)", title: "\(what), \(i)", agent: i % 3 == 0 ? "Codex" : "Claude", state: .idle, last: ago(Double(i) * 700 + 1600), project: i % 4 == 0 ? "more-\(i % 10)" : nil), items: [
+            person("Begin with the first one.", Double(i) * 700 + 1610), agent("The first one is done.", Double(i) * 700 + 1600),
+        ])
+    }
+
     private static let studioInbox: [Item] = [
         post("goes", .goes, "Goes out at 5:10 PM to YouTube and TikTok", "It goes out by itself unless you stop it", 6),
         post("waits", .waits, "The post waits for you", "It didn't go out by itself: you approved nothing in it", 52),
@@ -264,6 +334,28 @@ private enum Sample {
         Workflow(id: "own:promo", title: "Promo video", about: "From the idea to the finished promo, with clips, voice and music.", own: true, steps: plan(appify(.fresh, "").steps)),
     ]
     private static func plan(_ steps: [Step]) -> [Step] { steps.map { Step(id: $0.id, label: $0.label, status: .todo, ask: $0.ask, view: $0.view) } }
+
+    // ---------- its notifications ----------
+
+    /// As a computer writes them (crates/ensemble-host/src/tell/phones.rs), by a name for each
+    static let notices: [String: JSON] = [
+        "film": notice("Bee dance", "Does she stay in the middle this time?", .step(chat: "\(studio)/bee", step: "film"), ["kind": "film", "chat": "bee", "item": "film", "version": "film-v003.mp4@3", "own": true]),
+        "second": notice("Night tram", "Is the rain quiet enough now?", .step(chat: "\(studio)/tram", step: "film"), ["kind": "film", "chat": "tram", "item": "film", "version": "tram-v002.mp4@2", "own": true]),
+        "pictures": notice("Bee dance, German", "Do the six pictures tell it without the words?", .step(chat: "\(studio)/bee-de", step: "storyboard"), [
+            "kind": "picture", "chat": "bee-de", "item": "storyboard", "version": "boards/stills/@1", "own": true, "approve": true, "picture": ["ticket": "none", "from": "/sample", "key": ""],
+        ]),
+        "question": notice("Title ideas for the harbor film", "Which title should I set on the poster?", .chat("\(studio)/harbor-title"), [
+            "kind": "question", "chat": "harbor-title", "item": "q1", "own": true, "choices": [["id": "a", "words": "Low Water"], ["id": "b", "words": "The Last Ferry"], ["id": "c", "words": "Slack Tide"]],
+        ]),
+        "permission": notice("Summer promo", "I'd like to install FFmpeg to join the clips.\nwinget install ffmpeg", .chat("\(studio)/summer"), [
+            "kind": "permission", "chat": "summer", "item": "p1", "said": 1, "choices": [["id": "accept", "words": "Allow"], ["id": "decline", "words": "Don't allow"]],
+        ]),
+    ]
+    private static func notice(_ title: String, _ words: String, _ way: Way, _ answer: JSON) -> JSON {
+        var answer = answer
+        (answer["whole"], answer["may"]) = (true, true)
+        return ["notification": ["title": .string(title), "body": .string(words), "navigate": .string("https://sample.invalid/\(way.text)"), "data": ["computer": .string(studio), "rings": [.string(title)]]], "app_badge": 10, "answer": answer]
+    }
 
     // ---------- what stands for its files ----------
 

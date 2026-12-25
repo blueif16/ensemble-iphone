@@ -119,7 +119,8 @@ final class LockScreen {
     /// and nothing else wants them. The lock screen would have told them.
     func suits(_ chat: Chat) -> Bool {
         guard let phone, state == .off, phone.keep[typed: "lockAsked"] == nil, phone.waits == 0 else { return false }
-        // What is kept of a computer that isn't there yet may be over
+        // What is kept of a computer that isn't there yet may be over. While the app sleeps each still stands as it was when the app was put away
+        guard phone.isInFront else { return false }
         return phone.computers.first { $0.id == Far.placeOf(chat.id) }?.live == true && phone.keep[typed: "lockSeen"]?.string == Self.work(chat)
     }
 

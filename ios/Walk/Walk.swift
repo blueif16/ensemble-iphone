@@ -1,0 +1,365 @@
+import XCTest
+
+/// Uses the app as a person does, and writes down how it went: what was pressed, whether what a person expects then was there, and a picture. It runs in a
+/// simulator beside the app and takes hold of it only from outside. The app has the sample's computers (App/Sampled.swift), so no service is behind any of it.
+///
+/// WALK is a folder on the Mac, given to it by ios/dev/ci/walk.mjs, which makes a page of what lies there afterwards: NAME.jsonl, a line for each thing done,
+/// and the pictures. The names of the ways and of the states are in ios/dev/ci/ways.mjs.
+@MainActor final class Walk {
+    let app = XCUIApplication()
+    /// What isn't the app's: the home screen, the lock screen, notifications and iOS's own questions
+    let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    private let name: String
+    private let folder = ProcessInfo.processInfo.environment["WALK"] ?? NSTemporaryDirectory()
+    /// Where the app reads what it shall show (SAMPLE)
+    private var file: String { "\(folder)/app" }
+    private var lines = "", pictures = 0, sent = 0, bad: [String] = []
+    /// What is done now is iOS's and not the app's
+    private var isOfiOS = false
+
+    /// It can't go on: what comes next isn't there to be pressed. That is written down already
+    private struct Stuck: Error {}
+
+    /// The way is called as its test is
+    init(_ test: XCTestCase) { name = String((test.name.split(separator: " ").last ?? "").dropLast().trimmingPrefix("test")) }
+
+    /// All of the way. Whatever wasn't as it should be is said at the end once more, so that Xcode knows it too
+    func goes(_ way: (Walk) throws -> Void) {
+        Trouble.said = []
+        write(["begins": true])
+        do { try way(self) } catch { if !(error is Stuck) { fails("The way ended early", "\(error)") } }
+        if XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
+        app.terminate()
+        write(["ends": true])
+        if !bad.isEmpty { XCTFail(bad.joined(separator: "\n")) }
+    }
+
+    // ---------- starting it ----------
+
+    /// The app anew, with what the computers have in this scene (Core/Sample.swift)
+    func starts(_ scene: String = "", at address: String? = nil, _ sees: String, state: String? = nil, _ why: (Seen) -> String?) throws {
+        app.terminate()
+        for end in ["", ".open", ".heard", ".rings"] { try? FileManager.default.removeItem(atPath: file + end) }
+        app.launchEnvironment = ["SAMPLE": file, "SCENE": scene]
+        try step("The app starts" + (scene.isEmpty ? "" : ", “\(scene)”"), sees, within: 20, state: state) {
+            app.launch()
+            if let address { try tell(address) }
+        } why: { why($0) }
+    }
+
+    /// To the app: an address, or something that happens elsewhere (App/Sampled.swift)
+    func tell(_ words: String) throws {
+        sent += 1
+        let text = words.hasPrefix("!") ? "\(words) \(sent)" : words
+        // The same twice would be no news
+        if read(file) == text { try tell("!again") }
+        try text.write(toFile: file, atomically: true, encoding: .utf8)
+        guard until(20, { read("\(file).open") == text }) else { throw Trouble("the app didn't take “\(text)”") }
+    }
+
+    private func read(_ file: String) -> String? { try? String(contentsOfFile: file, encoding: .utf8) }
+
+    /// The same pages as the app's own (App/Way.swift)
+    static func chat(_ id: String, on computer: String = "5a") -> String { "#/chat/" + String(repeating: computer, count: 16) + "%2F" + id }
+    static func draft(_ chat: String, _ step: String) -> String { "\(self.chat(chat))/step/\(step)" }
+
+    // ---------- what a person does ----------
+
+    /// Presses it, and looks whether what they expect is there then. `begins`: its name goes on after that. `below`: they scroll until it is there
+    func press(_ name: String, begins: Bool = false, is kind: XCUIElement.ElementType = .button, below: Bool = false, in other: XCUIApplication? = nil, for seconds: Double = 0,
+               _ sees: String, on seen: XCUIApplication? = nil, within: Double = 8, state: String? = nil, why: (Seen) -> String?) throws {
+        try step("\(seconds > 0 ? "Hold" : "Press") “\(name)”", sees, on: seen, within: within, state: state, {
+            let one = try find(name, begins: begins, is: kind, below: below, in: other ?? app)
+            // A switch turns only where it is drawn, at the end of its line
+            if seconds > 0 { one.press(forDuration: seconds) } else if kind == .switch { one.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() } else { one.tap() }
+        }, why: why)
+    }
+
+    func type(_ words: String, in field: String, _ sees: String, state: String? = nil, why: (Seen) -> String?) throws {
+        try step("Type “\(words)”", sees, state: state, {
+            let one = try self.field(field)
+            one.tap()
+            guard until(6, { app.keyboards.firstMatch.exists }) else { throw Trouble("the field “\(field)” doesn't take the keyboard") }
+            one.typeText(words)
+        }, why: why)
+    }
+
+    /// A link that somebody taps in another app
+    func link(_ address: String, _ sees: String, state: String? = nil, why: (Seen) -> String?) throws {
+        try step("Open the link ensemble:/\(address)", sees, within: 15, state: state, {
+            XCUIDevice.shared.system.open(URL(string: "ensemble:/\(address)")!)
+            // iOS may ask first
+            let ask = phone.buttons["Open"]
+            if ask.waitForExistence(timeout: 2) { ask.tap() }
+        }, why: why)
+    }
+
+    /// Nothing is done, only looked
+    func looks(_ sees: String, on seen: XCUIApplication? = nil, within: Double = 8, state: String? = nil, why: (Seen) -> String?) throws {
+        try step("Look", sees, on: seen, within: within, state: state, {}, why: why)
+    }
+
+    /// Whatever else is done. `on`: whose screen is looked at then
+    func step(_ did: String, _ sees: String, on seen: XCUIApplication? = nil, within seconds: Double = 8, state: String? = nil, _ does: () throws -> Void, why: (Seen) -> String?) throws {
+        let from = Date()
+        do { try does() } catch {
+            fails(did, "\(error)", sees: sees, state: state)
+            throw Stuck()
+        }
+        var last: String? = "nothing was seen"
+        _ = until(seconds) {
+            guard let now = try? Seen(seen ?? app) else {
+                last = app.state == .notRunning ? "the app ended here" : "what is on the screen couldn't be read"
+                return app.state == .notRunning
+            }
+            last = why(now)
+            return last == nil
+        }
+        rest(0.7) // what moves comes to its place
+        if let last { return fails(did, last, sees: sees, state: state) }
+        write(["did": did, "sees": sees, "ok": true, "picture": picture(), "state": state, "took": Date().timeIntervalSince(from).rounded()])
+    }
+
+    /// Pictures of what moves, one right after the other, since a press
+    func moves(_ name: String, _ sees: String, state: String) throws {
+        let one = try find(name)
+        one.tap()
+        let all = (0..<10).map { _ in
+            defer { rest(0.05) }
+            return picture()
+        }
+        write(["did": "Press “\(name)”", "sees": sees, "ok": true, "pictures": all, "state": state])
+    }
+
+    /// Pushes what is so called a little to one side
+    func pushes(_ name: String, by width: Double, _ sees: String, state: String, why: (Seen) -> String?) throws {
+        try step("Push “\(name)” to the \(width < 0 ? "left" : "right")", sees, state: state, {
+            let from = try find(name, begins: true).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: width, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        }, why: why)
+    }
+
+    /// One of the states can't be had here, and why
+    func cannot(_ state: String, _ why: String) { write(["state": state, "cannot": why]) }
+
+    /// What isn't the app's and may look different with every iOS: when it goes wrong the state has no picture, and the app isn't at fault
+    func tries(_ state: String, _ what: () throws -> Void) {
+        let had = bad
+        isOfiOS = true
+        do { try what() } catch { if !(error is Stuck) { fails("What iOS shows", "\(error)", state: state) } }
+        if bad.count > had.count { cannot(state, "This way through iOS's own pages didn't get there: \(bad.last!)") }
+        (bad, isOfiOS) = (had, false)
+    }
+
+    // ---------- what iOS and the Mac do ----------
+
+    /// Answers what iOS asks, where it does
+    @discardableResult func answers(_ button: String, within seconds: Double = 6) -> Bool {
+        let one = phone.buttons[button]
+        guard one.waitForExistence(timeout: seconds) else { return false }
+        one.tap()
+        return true
+    }
+
+    /// The notification with these words
+    func banner(_ words: String, within seconds: Double = 12) -> XCUIElement? {
+        let all = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS %@", words))
+        return all.firstMatch.waitForExistence(timeout: seconds) ? all.firstMatch : nil
+    }
+
+    /// Off, and on again: then the lock screen is there
+    func locks() throws {
+        // XCUIDevice has it, and Apple hasn't written of it
+        let lock = NSSelectorFromString("pressLockButton")
+        guard XCUIDevice.shared.responds(to: lock) else { throw Trouble("this Xcode has no way to press the lock button") }
+        for _ in 0..<2 {
+            XCUIDevice.shared.perform(lock)
+            rest(1.5)
+        }
+    }
+
+    /// What only the Mac can do to the simulator (ios/dev/ci/walk.mjs)
+    func mac(_ wish: String) throws {
+        sent += 1
+        let at = "\(folder)/wishes/\(name)-\(sent)"
+        try wish.write(toFile: at, atomically: true, encoding: .utf8)
+        guard until(40, { read("\(at).done") != nil }), let said = read("\(at).done") else { throw Trouble("the Mac didn't do “\(wish)”") }
+        if !said.isEmpty { throw Trouble(said) }
+    }
+
+    func rest(_ seconds: Double) { RunLoop.current.run(until: Date() + seconds) }
+
+    // ---------- what the computers were asked ----------
+
+    private var heard: [[String: Any]] {
+        (read("\(file).heard") ?? "").split(separator: "\n").compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+    }
+
+    /// Whether a computer was asked this last, and with these. Else what is wrong
+    func asked(_ what: String, _ with: [String: String] = [:], of computer: String? = nil) -> String? {
+        guard let its = heard.last(where: { $0["what"] as? String == what }) else { return "no computer was asked “\(what)”" }
+        let got = its["with"] as? [String: Any] ?? [:]
+        let wrong = with.filter { (got[$0.key] as? String) != $0.value }.map { "\($0.key) was “\(got[$0.key] ?? "nothing")” and not “\($0.value)”" }
+        let to = its["to"] as? String ?? ""
+        return (wrong.sorted() + (computer == nil || computer == to ? [] : ["it went to \(to) and not to \(computer!)"])).first.map { "“\(what)”: \($0)" }
+    }
+    /// Whether this was ever asked for with these words in it
+    func everAsked(_ what: String, _ words: String) -> Bool {
+        heard.contains { $0["what"] as? String == what && "\($0["with"] ?? "")".contains(words) }
+    }
+
+    // ---------- the order ----------
+
+    /// What is read out on the page in front, one after the other, as iOS hands it to who reads it
+    func reads(_ page: String) throws { write(["order": page, "items": try Seen(app).inOrder, "picture": picture()]) }
+
+    // ---------- finding ----------
+
+    /// It is there, can be pressed, and has come to rest
+    func find(_ name: String, begins: Bool = false, is kind: XCUIElement.ElementType = .button, below: Bool = false, in other: XCUIApplication? = nil, within seconds: Double = 8) throws -> XCUIElement {
+        let at = other ?? app, all = at.descendants(matching: kind).matching(NSPredicate(format: begins ? "label BEGINSWITH %@" : "label == %@", name))
+        var found: XCUIElement?, there = false, turns = 0
+        _ = until(below ? 40 : seconds) {
+            there = false
+            for i in 0..<min(all.count, 8) {
+                let one = all.element(boundBy: i)
+                guard one.exists else { continue }
+                there = true
+                guard one.isHittable, one.isEnabled else { continue }
+                let was = one.frame
+                rest(0.15)
+                if one.exists, one.frame == was { found = one; return true }
+            }
+            if below, turns < 12 {
+                turns += 1
+                at.swipeUp(velocity: .slow)
+                rest(0.4)
+            }
+            return false
+        }
+        if let found { return found }
+        throw Trouble(there ? "“\(name)” is there and can't be pressed" : "there is no “\(name)” to press")
+    }
+
+    /// Which of these buttons isn't whole on the screen, or lies under something
+    func hides(_ names: String...) -> String? {
+        let screen = app.frame
+        return names.first { name in
+            !app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex.contains { $0.isHittable && screen.contains($0.frame) }
+        }
+        .map { "“\($0)” isn't there to be pressed" }
+    }
+
+    func field(_ name: String) throws -> XCUIElement {
+        let kinds = [XCUIElement.ElementType.textField, .textView, .secureTextField, .searchField].map(\.rawValue)
+        let all = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@ AND (label == %@ OR placeholderValue == %@)", kinds as NSArray, name, name))
+        guard until(8, { all.firstMatch.exists && all.firstMatch.isHittable }) else { throw Trouble("there is no field “\(name)”") }
+        return all.firstMatch
+    }
+
+    private func until(_ seconds: Double, _ holds: () -> Bool) -> Bool {
+        let late = Date() + seconds
+        while true {
+            if holds() { return true }
+            if Date() >= late { return false }
+            rest(0.2)
+        }
+    }
+
+    // ---------- writing it down ----------
+
+    private func picture() -> String {
+        pictures += 1
+        let its = "\(name)-\(String(format: "%02d", pictures)).png"
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: "\(folder)/\(its)"))
+        return its
+    }
+
+    private func fails(_ did: String, _ why: String, sees: String = "", state: String? = nil) {
+        // XCTest's own words, where it had some
+        let all = ([why] + Trouble.said).joined(separator: "\n")
+        Trouble.said = []
+        bad.append("\(did): \(why)")
+        let its = picture(), tree = its.replacing(".png", with: ".txt")
+        let shown = app.state == .runningForeground ? app.debugDescription : phone.debugDescription
+        try? shown.write(toFile: "\(folder)/\(tree)", atomically: true, encoding: .utf8)
+        write(["did": did, "sees": sees, "ok": false, "why": all, "picture": its, "state": state, "tree": tree, "ios": isOfiOS ? true : nil])
+    }
+
+    // Each line is on the disk at once: whatever ends this, what was before it is there
+    private func write(_ its: [String: Any?]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: its.compactMapValues { $0 }, options: .sortedKeys) else { return }
+        lines += String(decoding: data, as: UTF8.self) + "\n"
+        try? lines.write(toFile: "\(folder)/\(name).jsonl", atomically: true, encoding: .utf8)
+    }
+}
+
+/// Why something can't be done
+struct Trouble: Error, CustomStringConvertible {
+    let description: String
+    init(_ words: String) { description = words }
+    /// What XCTest itself found wrong since the last step
+    nonisolated(unsafe) static var said: [String] = []
+}
+
+/// The tests are of this kind
+class Walking: XCTestCase {
+    /// What goes wrong inside a press is said at its step, and the way goes on to where it can't
+    override func record(_ issue: XCTIssue) {
+        Trouble.said.append(issue.compactDescription)
+        super.record(issue)
+    }
+}
+
+/// What the screen shows at one moment, as iOS tells those who read it out
+@MainActor struct Seen {
+    private struct One { let kind: XCUIElement.ElementType, says, value: String, isPicked: Bool }
+    /// All that is on the screen, also what lies in something else
+    private var all: [One] = []
+    /// Only what is read out by itself
+    private var alone: [One] = []
+
+    init(_ app: XCUIApplication) throws {
+        let whole = try app.snapshot()
+        gather(whole, whole.frame)
+    }
+
+    private mutating func gather(_ x: any XCUIElementSnapshot, _ screen: CGRect) {
+        let seen = x.frame.intersection(screen), before = alone.count
+        let isRead = [.button, .staticText, .switch, .slider, .textField, .textView, .secureTextField, .searchField, .link, .image, .toggle, .menuItem, .key].contains(x.elementType)
+        let one = One(kind: x.elementType, says: x.label.isEmpty ? x.placeholderValue ?? "" : x.label, value: x.value.map { "\($0)" } ?? "", isPicked: x.isSelected)
+        let has = !(one.says + one.value).isEmpty && seen.width > 2 && seen.height > 2
+        if has { all.append(one) }
+        for inner in x.children { gather(inner, screen) }
+        guard has else { return }
+        if isRead {
+            alone.removeSubrange(before...)
+            alone.append(one)
+        } else if alone.count == before, x.elementType != .application, x.elementType != .window { alone.append(one) }
+    }
+
+    func has(_ words: String) -> Bool { all.contains { $0.says.contains(words) || $0.value.contains(words) } }
+    /// Exactly so called, as a button is
+    func button(_ name: String) -> Bool { all.contains { $0.kind == .button && $0.says == name } }
+    func picture(_ begins: String) -> Bool { all.contains { $0.kind == .image && $0.says.hasPrefix(begins) } }
+    /// The whole of what something says that begins so
+    func whole(_ begins: String) -> String? { all.first { $0.says.hasPrefix(begins) }?.says }
+    func value(of name: String) -> String? { all.first { $0.says == name && !$0.value.isEmpty }?.value }
+
+    /// What a person expects and doesn't find. Nil when all of it is there
+    func lacks(_ words: String...) -> String? { words.first { !has($0) }.map { "“\($0)” isn't there. On the screen: \(short)" } }
+    /// What should be gone
+    func still(_ words: String...) -> String? { words.first(where: has).map { "“\($0)” is still there" } }
+    private var short: String {
+        let its = alone.filter { $0.kind != .key }.map(\.says).filter { !$0.isEmpty }.joined(separator: " | ")
+        return its.count > 400 ? "\(its.prefix(400))…" : its
+    }
+
+    var inOrder: [String] {
+        alone.filter { $0.kind != .key }.map { x in
+            let kind = switch x.kind { case .button: "button"; case .switch, .toggle: "switch"; case .slider: "adjustable"; case .textField, .textView, .searchField, .secureTextField: "text field"; case .image: "image"; case .link: "link"; default: "" }
+            return [x.says, x.value == x.says ? "" : x.value, kind, x.isPicked ? "selected" : ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        }
+    }
+}

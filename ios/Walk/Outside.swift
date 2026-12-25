@@ -1,0 +1,149 @@
+import XCTest
+
+// Where the app shows itself outside of the app: the lock screen, the Dynamic Island, notifications, the share sheet, widgets, Control Center, and the
+// microphone. Whatever is iOS's own there may look different with its next version, so what fails on the way to it isn't counted as the app's fault (`tries`).
+final class Outside: Walking {
+    @MainActor func testLockScreen() {
+        Walk(self).goes { w in
+            try w.starts("agents", "Three agents are at work") { $0.lacks("Three agents at work") }
+            try w.press("Your computer", "The person's page") { $0.lacks("Your computers") }
+            try w.press("Show agents on the lock screen", begins: true, is: .switch, below: true, "It is on, and the computer has been told", within: 15) { s in
+                w.asked("live.on") ?? (s.value(of: s.whole("Show agents on the lock screen") ?? "") == "1" ? nil : "the switch isn't on")
+            }
+            try w.step("Go to the home screen", "The Dynamic Island has the agent and how far it is", on: w.phone, state: "island") { XCUIDevice.shared.press(.home); w.rest(2) } why: { $0.lacks("Appify launch") }
+            w.tries("island-open") {
+                try w.step("Hold the Dynamic Island", "It opens", on: w.phone, state: "island-open") {
+                    w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 34)).press(forDuration: 1.5)
+                } why: { $0.lacks("Appify launch") }
+            }
+            try w.step("Lock the phone, and wake it", "The agent stands on the lock screen, with what it does", on: w.phone, within: 12, state: "lock-works") { XCUIDevice.shared.press(.home); try w.locks() } why: { $0.lacks("Appify launch", "Clips") }
+            try w.step("Back in the app, the agent has its film ready; lock the phone again", "That it is the person's turn", on: w.phone, within: 12, state: "lock-yours") {
+                XCUIDevice.shared.press(.home)
+                w.app.activate()
+                try w.tell("!run yours")
+                w.rest(1)
+                try w.locks()
+            } why: { $0.lacks("Bee dance", "Does she stay in the middle this time?") }
+            XCUIDevice.shared.press(.home)
+        }
+    }
+
+    @MainActor func testNotices() {
+        Walk(self).goes { w in
+            try w.starts("films", "The Inbox") { $0.lacks("Three things wait for you") }
+            try w.turnsNoticesOn()
+            try w.step("A notification comes about a film", "What is asked, under the name of its chat", on: w.phone, within: 15, state: "notice") { try w.tell("!ring film 1") } why: { $0.lacks("Bee dance", "Does she stay in the middle this time?") }
+            for (name, title, buttons, state) in [("film", "Bee dance", ["Write a note"], "notice-film"), ("question", "Title ideas", ["Low Water", "Slack Tide"], "notice-question"), ("permission", "Summer promo", ["Allow", "Don't allow"], "notice-permission")] {
+                w.tries(state) {
+                    XCUIDevice.shared.press(.home)
+                    w.app.activate()
+                    try w.step("Another one comes, and one holds it", "It opens, and has its buttons", on: w.phone, within: 12, state: state) {
+                        try w.tell("!ring \(name) 1")
+                        guard let one = w.banner(title) else { throw Trouble("no notification came") }
+                        one.press(forDuration: 1.5)
+                        w.rest(1.5)
+                    } why: { s in buttons.first { !s.has($0) }.map { "there is no “\($0)”" } }
+                }
+            }
+            XCUIDevice.shared.press(.home)
+            w.app.activate()
+            try w.step("One comes while the phone is locked", "It stands on the lock screen", on: w.phone, within: 15, state: "notice-lock") {
+                try w.tell("!ring second 6")
+                try w.locks()
+                w.rest(4)
+            } why: { $0.lacks("Night tram") }
+            XCUIDevice.shared.press(.home)
+            w.tries("notice-service") {
+                try w.step("Apple's own way brings one (simctl push)", "The words that stand there until the app has opened it: a simulator never does that", on: w.phone, within: 12, state: "notice-service") {
+                    try w.mac("push film")
+                } why: { $0.lacks("Something waits for you") }
+            }
+        }
+    }
+
+    @MainActor func testShare() {
+        Walk(self).goes { w in
+            try w.starts("films", "The app has been open once") { $0.lacks("Three things wait for you") }
+            w.tries("share") {
+                let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
+                try w.step("Open Photos, and a photo in it", "A button that shares it", on: photos, within: 20) {
+                    photos.launch()
+                    for words in ["Continue", "Not Now", "Get Started"] where photos.buttons[words].waitForExistence(timeout: 4) { photos.buttons[words].tap() }
+                    let one = photos.descendants(matching: .image).matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+                    guard one.waitForExistence(timeout: 20) else { throw Trouble("Photos shows no photo") }
+                    one.tap()
+                } why: { s in s.button("Share") ? nil : "there is no “Share”" }
+                try w.press("Share", in: photos, "Ensemble is among the apps", on: photos, within: 15) { $0.lacks("Ensemble") }
+                try w.step("Press Ensemble", "What it is for, and where it should go", on: photos, within: 20, state: "share") {
+                    let one = photos.descendants(matching: .any).matching(NSPredicate(format: "label == 'Ensemble'")).firstMatch
+                    one.tap()
+                } why: { $0.lacks("Where should it go?") }
+            }
+            XCUIDevice.shared.press(.home)
+        }
+    }
+
+    @MainActor func testWidgets() {
+        Walk(self).goes { w in
+            try w.starts("films", "Three things wait") { $0.lacks("Three things wait for you") }
+            w.tries("widget-home") {
+                try w.step("Hold the home screen", "It can be changed", on: w.phone, within: 6) {
+                    XCUIDevice.shared.press(.home)
+                    w.rest(1.5)
+                    w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2)
+                } why: { s in s.button("Edit") ? nil : s.lacks("Edit") }
+                try w.press("Edit", in: w.phone, "What can be changed", on: w.phone) { $0.lacks("Add Widget") }
+                try w.press("Add Widget", in: w.phone, "All widgets, and a field to look for one", on: w.phone, within: 15) { $0.lacks("Search Widgets") }
+                try w.step("Look for Ensemble", "Its widget", on: w.phone, within: 12) {
+                    let field = w.phone.searchFields.firstMatch
+                    field.tap()
+                    field.typeText("Ensemble")
+                    w.rest(1)
+                    w.phone.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Ensemble' AND elementType IN %@", [XCUIElement.ElementType.cell, .button, .staticText].map(\.rawValue) as NSArray)).firstMatch.tap()
+                } why: { $0.lacks("What waits for you") }
+                try w.step("Add it", "How much waits, on the home screen", on: w.phone, within: 12, state: "widget-home") {
+                    try w.find("Add Widget", begins: true, in: w.phone).tap()
+                    w.rest(1.5)
+                    if let done = try? w.find("Done", in: w.phone, within: 3) { done.tap() }
+                } why: { $0.lacks("Bee dance") }
+            }
+            w.cannot("widget-lock", "Not tried: iOS adds one only in its own editor of the lock screen. Look on a real phone.")
+        }
+    }
+
+    @MainActor func testControl() {
+        Walk(self).goes { w in
+            try w.starts("films", "The app has been open once") { $0.lacks("Three things wait for you") }
+            w.tries("control") {
+                try w.step("Draw Control Center down", "Its buttons", on: w.phone) {
+                    XCUIDevice.shared.press(.home)
+                    let from = w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.005))
+                    from.press(forDuration: 0.1, thenDragTo: w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.6)))
+                } why: { s in s.has("Wi-Fi") || s.has("Airplane") || s.has("Flashlight") ? nil : s.lacks("Airplane") }
+                try w.step("Hold an empty place, and add a control", "All controls, and a field to look for one", on: w.phone, within: 12) {
+                    w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)).press(forDuration: 1.5)
+                    try w.find("Add a Control", begins: true, in: w.phone).tap()
+                } why: { s in s.has("Search") ? nil : s.lacks("Search") }
+                try w.step("Look for Ensemble", "Its control, a new chat that is spoken", on: w.phone, within: 12, state: "control") {
+                    let field = w.phone.searchFields.firstMatch
+                    field.tap()
+                    field.typeText("Ensemble")
+                } why: { $0.lacks("New chat") }
+            }
+            XCUIDevice.shared.press(.home)
+        }
+    }
+
+    @MainActor func testSpeaking() {
+        Walk(self).goes { w in
+            try w.starts("films", at: Walk.draft("bee", "film"), "A film's draft") { $0.lacks("Approve") }
+            guard (try? w.find("Speak a note", within: 4)) != nil else { return w.cannot("speaking", "The simulator can't write down what is said, and the app offers it only where it can.") }
+            w.tries("speaking") {
+                try w.press("Speak a note", "iOS asks for the microphone, or it listens", on: w.phone, within: 6) { _ in nil }
+                w.answers("Allow", within: 3)
+                w.answers("OK", within: 1)
+                try w.looks("It listens", within: 4, state: "speaking") { s in s.value(of: "Speak a note") == "Listening" || s.has("Listening") || s.has("Press again when you're done") ? nil : s.lacks("Listening") }
+            }
+        }
+    }
+}

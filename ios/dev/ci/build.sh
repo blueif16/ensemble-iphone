@@ -1,7 +1,8 @@
 #!/bin/zsh
 # The app compiled by Xcode against the iPhone's own SDK, both ways at once: Debug for the simulator, and Release for a phone, unsigned.
 #   ios/dev/ci/build.sh OUT
-# OUT/sim and OUT/phone are what Xcode makes, OUT/result/xcode all that it says, OUT/result/errors.txt the errors and warnings in it (errors.mjs).
+# OUT/sim and OUT/phone are what Xcode makes, the first with the program that uses the app as a person does (ios/Walk/). OUT/result/xcode is all that it says,
+# and OUT/result/errors.txt the errors and warnings in it (errors.mjs).
 # It ends with 1 when either has failed.
 set -u
 here=${0:A:h}; ios=$here:h:h; out=$1
@@ -10,10 +11,10 @@ SECONDS=0
 xcodebuild -version | head -1 > $out/xcode
 
 # All errors and not only the first ones: an extension that fails doesn't stop the others, and each target is compiled as a whole, as in ios/check.sh
-compile() { # PROJECT FOLDER CONFIGURATION PLATFORM [SETTING…]
-  xcodebuild build -project $1 -scheme Ensemble -configuration $3 -destination "generic/platform=$4" -derivedDataPath $2 \
+compile() { # ACTION PROJECT FOLDER CONFIGURATION PLATFORM [SETTING…]
+  xcodebuild $1 -project $2 -scheme Ensemble -configuration $4 -destination "generic/platform=$5" -derivedDataPath $3 \
     -IDEBuildingContinueBuildingAfterErrors=YES SWIFT_COMPILATION_MODE=wholemodule \
-    COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ${@:5}
+    COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ${@:6}
 }
 # Xcode begins with the app only when its extensions' code is through (createStartCompilingTask in github.com/swiftlang/swift-build), so one error in an
 # extension hides all of the app's. Then the app is compiled by itself too, from a copy of the project in which it has no extensions
@@ -21,15 +22,15 @@ alone=$ios/EnsembleAlone.xcodeproj
 trap 'rm -rf "${alone:?}"' EXIT
 mkdir -p $alone
 grep -vE '/\* (PBXTargetDependency|.+\.appex in Embed Foundation Extensions) \*/,$' $ios/Ensemble.xcodeproj/project.pbxproj > $alone/project.pbxproj
-make() { # FOLDER CONFIGURATION PLATFORM [SETTING…]
-  local log=$out/result/xcode/$1.txt
-  compile $ios/Ensemble.xcodeproj $out/$1 ${@:2} > $log 2>&1
+make() { # ACTION FOLDER CONFIGURATION PLATFORM [SETTING…]
+  local log=$out/result/xcode/$2.txt
+  compile $1 $ios/Ensemble.xcodeproj $out/$2 ${@:3} > $log 2>&1
   local ended=$?
-  (( ended )) && ! grep -qE "^Swift.*\(in target 'Ensemble' from" $log && compile $alone $out/$1-alone ${@:2} >> $log 2>&1
-  echo $ended > $out/$1.ended
+  (( ended )) && ! grep -qE "^Swift.*\(in target 'Ensemble' from" $log && compile build $alone $out/$2-alone ${@:3} >> $log 2>&1
+  echo $ended > $out/$2.ended
 }
-make sim Debug 'iOS Simulator' &
-make phone Release iOS CODE_SIGNING_ALLOWED=NO &
+make build-for-testing sim Debug 'iOS Simulator' &
+make build phone Release iOS CODE_SIGNING_ALLOWED=NO &
 wait
 
 # What people get has nothing of the sample in it. That the Debug build has its name shows that the search finds it.
