@@ -121,7 +121,7 @@ private struct Waiting: Identifiable {
     var grows: Bool { if case .step = way { picture != nil } else { false } }
 
     init(_ x: Asked, _ phone: Phone) {
-        let name = Reviewed.name(x.msg.path)
+        let name = Reviewed.called(x.msg.path)
         id = x.id
         title = phone.chats.first { $0.id == x.msg.thread_id }?.title ?? name
         row = x.msg.why.isEmpty ? W.ready(name) : x.msg.why
@@ -220,9 +220,8 @@ private struct CardFace<Acts: View>: View {
                 Color.wash.aspectRatio(16 / 9, contentMode: .fit).overlay { Picture(chat: chat, path: path) }.clipped().grows(to: way)
             }
             VStack(alignment: .leading, spacing: 4) {
-                There(x.id)
-                Text(x.title).type(.title).foregroundStyle(.ink).lineLimit(3).accessibilityAddTraits(.isHeader)
-                let words = Text(trouble ?? x.says).type(.body).foregroundStyle(trouble == nil ? Color.ink2 : .fail).frame(maxWidth: .infinity, alignment: .leading)
+                Text(x.title).type(.title).foregroundStyle(.ink).lineLimit(text.lines(3)).accessibilityAddTraits(.isHeader)
+                let words = SaysWhere(trouble ?? x.says, in: trouble == nil ? .ink2 : .fail, at: x.id).type(.body).frame(maxWidth: .infinity, alignment: .leading)
                 if text.isAccessibilitySize { VStack(alignment: .leading, spacing: Space.float) { words; acts } } else { HStack(spacing: Space.float) { words; acts } }
             }
             .multilineTextAlignment(.leading).padding([.horizontal, .top], Space.inside).padding(.bottom, 18)

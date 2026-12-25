@@ -14,7 +14,8 @@ import SwiftUI
 struct ChatFoot: View {
     let topic: ChatTopic
     let draft: Draft
-    let send: () -> Void
+    /// With the question that stood there when it was pressed: another one may come before the last words are in that were said
+    let send: (Question?) -> Void
     let tell: (String) -> Void
     @Environment(Phone.self) private var phone
     @Environment(\.accessibilityReduceMotion) private var still
@@ -32,7 +33,7 @@ struct ChatFoot: View {
                 if !writes, saying.tip == nil { ChatPill(topic: topic, tell: tell) }
                 if phone.account.may {
                     MessageBox(topic: topic, draft: draft, saying: saying, writes: $writes) {
-                        send()
+                        send($0)
                         writes = false
                     }
                     .asWideAsText()
@@ -52,23 +53,23 @@ private struct MessageBox: View {
     @Bindable var draft: Draft
     let saying: Saying
     var writes: FocusState<Bool>.Binding
-    let send: () -> Void
+    let send: (Question?) -> Void
     @Environment(Phone.self) private var phone
 
     var body: some View {
         let with = "with:\(topic.id)", its = phone.whose(topic.id), hasFiles = !phone.parcels.of(with).isEmpty, adds = !phone.parcels.isOff
         let isEmpty = draft.said.isEmpty && !hasFiles, hears = saying.now != nil, works = topic.chat?.state == .working, stops = isEmpty && !hears && works, key = "draft:\(topic.id)"
-        let speaks = saying.can && (draft.said.isEmpty || hears)
+        let speaks = saying.can && (draft.said.isEmpty || hears), asked = phone.answers(in: topic)
         VStack(spacing: 0) {
             if hasFiles { ChosenFiles(draft: with, computer: its).padding(.top, 4).padding(.bottom, 6).clipShape(.rect(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous)) }
             HStack(alignment: .bottom, spacing: adds ? 4 : 8) {
                 if adds { AddFiles(draft: with, computer: its).givesWay(to: saying) }
                 // With files it is a message, and not the answer to what was asked
-                MessageField(hasFiles || phone.answers(in: topic) == nil ? W.message : W.ownAnswer, text: $draft.words).focused(writes).frame(minHeight: Size.touch)
+                MessageField(hasFiles || asked == nil ? W.message : W.ownAnswer, text: $draft.words).focused(writes).frame(minHeight: Size.touch)
                 if speaks { SayButton(saying, .box).transition(.opacity) }
                 // While they speak its room stays, so the microphone doesn't move away from the finger
                 if stops || !speaks || hasFiles || (hears && works) {
-                    Button { if stops { send() } else { saying.then(send) } } label: { FixedIcon(stops ? .stop : .up).contentTransition(.opacity) }
+                    Button { if stops { send(nil) } else { saying.then { send(asked) } } } label: { FixedIcon(stops ? .stop : .up).contentTransition(.opacity) }
                         .buttonStyle(SendButton(quiet: isEmpty)).keyboardShortcut(.return, modifiers: .command)
                         .disabled(stops ? phone.outbox.stops(topic.id) : isEmpty || saying.holdsBack || phone.parcels.objects(with, for: its) != nil).accessibilityLabel(stops ? W.stop : W.send)
                         .animation(.ease, value: stops).givesWay(to: saying).transition(.opacity)

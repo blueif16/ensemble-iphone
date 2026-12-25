@@ -27,7 +27,7 @@ struct PicturesFull: View {
             }
             .padding(.horizontal, Space.float)
         }
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, .dark).withoutClock()
         .accessibilityAction(.escape, close)
     }
 }

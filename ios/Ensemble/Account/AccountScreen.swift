@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The person's account: who, what our cloud has and how long it stays, their devices, and the ways out of it. The website's page has the same
-/// (cloud/account/page.js); there one can only sign out.
+/// The person's account: who, what our cloud has and what leaves when, their devices, and the ways out of it. The website's page has the same
+/// (cloud/account/page.js).
 struct AccountScreen: View {
     @Environment(SignedIn.self) private var signedIn
     @Environment(Phone.self) private var phone
@@ -19,8 +19,8 @@ struct AccountScreen: View {
                         CloudPart(has: has)
                         DevicesPart(has: has)
                     } else if let why = signedIn.isAway {
-                        PartHead(A.cantShow)
-                        Away(words: A.cantShowBody(why))
+                        PartHead(A.cantShow(why))
+                        Away(words: A.cantShowBody)
                     } else {
                         Text(W.oneMoment).type(.body).foregroundStyle(.ink2).padding(.horizontal, Space.edge).padding(.top, 28)
                     }
@@ -51,11 +51,7 @@ private struct PersonHead: View {
         VStack(alignment: .leading, spacing: 0) {
             PersonFace(size: 88).padding(.bottom, Space.inside)
             Heading(person.name).asTitle()
-            VStack(alignment: .leading, spacing: 0) {
-                PersonAddress(person: person, kind: .body)
-                if let with = A.withWhom(person) { Text(with).type(.body).foregroundStyle(.ink2) }
-            }
-            .padding(.top, 6)
+            PersonAddress(person: person, kind: .body).padding(.top, 6)
         }
         .padding(.horizontal, Space.edge)
     }
@@ -82,16 +78,15 @@ private struct DevicesPart: View {
     @State private var opened: Has.Device?
 
     var body: some View {
-        let onePhone = has.devices.count(where: \.isPhone) == 1
         VStack(alignment: .leading, spacing: 0) {
-            PartHead(A.yourDevices)
+            PartHead(A.devices)
             if has.computers.isEmpty {
                 ItemRow(A.firstComputer, value: A.notThere)
                 ShareLink(item: signedIn.service.download) { ItemRow(A.sendPage, icon: .share) }.buttonStyle(RowButton())
             }
             ForEach(has.devices) { device in
                 Button { opened = device } label: {
-                    if device.isPhone, onePhone { ItemRow(device.name, about: A.phoneKeeps) } else { ItemRow(device.name, value: A.stands(device), in: device.online ? .done : .ink2) }
+                    ItemRow(device.name, value: A.stands(device), in: device.online ? .done : .ink2)
                 }
                 .buttonStyle(RowButton())
             }

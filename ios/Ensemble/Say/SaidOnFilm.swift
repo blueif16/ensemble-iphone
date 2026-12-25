@@ -16,6 +16,7 @@ struct SaidOnFilm: View {
             SayButton(saying, .film)
         }
         .animation(.ease, value: saying.now == nil).animation(.ease, value: saying.stays)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // the film stays to be seen
     }
 
     private func line(_ now: Saying.Hold) -> some View {

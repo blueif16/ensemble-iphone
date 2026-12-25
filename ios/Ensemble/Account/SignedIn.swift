@@ -33,6 +33,9 @@ final class SignedIn {
     private(set) var leaving: Leaving?
     /// Why that didn't work
     private(set) var stays: String?
+    /// Deleting waits for a login of just now, and this is its way to Apple then: with one of the same person it goes on by itself
+    private var goesOn: (() async throws -> String)?
+    var wantsLogin: Bool { goesOn != nil }
 
     /// What has happened to the account since the person last looked, to be said once. It waits for them also when the app is closed meanwhile
     private(set) var news: News?
@@ -51,6 +54,10 @@ final class SignedIn {
     @ObservationIgnored private var asksLogins = false
     @ObservationIgnored private var asked = Date.distantPast
     @ObservationIgnored private var asksAccount = false
+    /// This phone, which says on its own connection with which session it is signed in. So the session ends when the person takes the phone off their devices
+    @ObservationIgnored weak var phone: Phone? {
+        didSet { phone?.enters = { [weak self] in Task { await self?.saysWhichPhone() } } }
+    }
 
     init(service: AccountService = AccountService(), safe: any Safe = SessionInKeychain(), folder: URL,
          withdrawn: @escaping (String) async -> Bool = AppleAccount.isWithdrawn) {
@@ -89,6 +96,8 @@ final class SignedIn {
         Task { [weak self] in
             for await _ in AppleAccount.withdrawals { await self?.looksAtApple() }
         }
+        // It may be connected already, when iOS has started the app behind the others
+        Task { await saysWhichPhone() }
     }
 
     private static func computers(_ v: JSON?) -> [Has.Device] { (v?.list ?? []).enumerated().compactMap { Has.Device(computer: $1, id: "\($0)") } }
@@ -105,7 +114,7 @@ final class SignedIn {
 
     /// Which logins there are, for a page that shows them. At most once a minute, or `again`, when the person asks.
     func looksForLogins(again: Bool = false) async {
-        guard person == nil, !asksLogins, again || cantAsk != nil || asked.timeIntervalSinceNow < -60 else { return }
+        guard person == nil || wantsLogin, !asksLogins, again || cantAsk != nil || asked.timeIntervalSinceNow < -60 else { return }
         asksLogins = true
         defer { asksLogins = false }
         do {
@@ -152,13 +161,17 @@ final class SignedIn {
     }
 
     private func tries(_ login: Login, _ proves: () async throws -> JSON) async {
-        guard trying == nil, person == nil else { return }
+        let deletes = wantsLogin, before = apple
+        guard trying == nil, person == nil || deletes else { return }
         (trying, failed) = (login, nil)
         defer { trying = nil }
         do {
-            enter(try await service.signIn(try await proves()), with: login)
-        } catch is CancellationError {
-        } catch { failed = Failed(login: login, words: A.notSignedIn(error as? AccountService.Fault ?? .away)) }
+            let came = try await service.signIn(try await proves())
+            if deletes { try await deletesNow(came, with: login) } else { enter(came, with: login) }
+        } catch {
+            apple = before
+            if !(error is CancellationError) { failed = Failed(login: login, words: A.notSignedIn(error as? AccountService.Fault ?? .away, deletes: deletes)) }
+        }
     }
 
     private func enter(_ came: AccountService.Entered, with login: Login) {
@@ -170,6 +183,7 @@ final class SignedIn {
         folder?[.account] = ["person": came.person, "computers": came.computers, "apple": apple.map(JSON.string)]
         draw()
         Task { await look() }
+        Task { await saysWhichPhone() }
     }
 
     /// The person has seen that it failed, or tries another way.
@@ -185,20 +199,35 @@ final class SignedIn {
         do {
             let all = try await service.account(session)
             // Signed out meanwhile
-            guard session == self.session, let its = Has(all) else { return }
-            if its.person != person {
-                let other = its.person.picture != person?.picture
-                person = its.person
-                if other { draw() }
-            }
-            if has != its { has = its }
-            if computers != its.computers { computers = its.computers }
-            if isAway != nil { isAway = nil }
-            heard = .now
-            folder?[.account] = ["person": all["person"], "has": all, "heard": .number(Date.now.timeIntervalSince1970), "apple": apple.map(JSON.string)]
+            if session == self.session { takes(all) }
         } catch AccountService.Fault.over {
             if session == self.session { ends(.ended) }
         } catch { if session == self.session { isAway = error as? AccountService.Fault ?? .away } }
+    }
+
+    private func takes(_ all: JSON) {
+        guard let its = Has(all) else { return }
+        if its.person != person {
+            let other = its.person.picture != person?.picture
+            person = its.person
+            if other { draw() }
+        }
+        if has != its { has = its }
+        if computers != its.computers { computers = its.computers }
+        if isAway != nil { isAway = nil }
+        heard = .now
+        folder?[.account] = ["person": all["person"], "has": all, "heard": .number(Date.now.timeIntervalSince1970), "apple": apple.map(JSON.string)]
+    }
+
+    /// At every connection, and right after signing in. A phone that hasn't said it is signed out with the next one that is taken off (sign-in.md, section 8)
+    private func saysWhichPhone() async {
+        guard let session, let phone else { return }
+        // Removed, it has no connection any more to say it on, and the service knows
+        if phone.account.barred == .removed { return await look() }
+        do { try await phone.askWorkspace("account.is", ["session": .string(session)]) } catch {
+            // Whatever else it is, it is said again at the next connection
+            if (error as? Refused)?.code == "over", session == self.session { ends(.ended) }
+        }
     }
 
     private func looksAtApple() async {
@@ -219,7 +248,7 @@ final class SignedIn {
 
     /// The account and everything the service has of it, for good. Somebody who uses Sign in with Apple is asked by Apple once more (`asksApple`): with the
     /// new code of that the service takes its authorization at Apple back. It throws `CancellationError` when they have closed it, and nothing is deleted.
-    @discardableResult func delete(_ asksApple: () async throws -> String) async -> Bool {
+    @discardableResult func delete(_ asksApple: @escaping () async throws -> String) async -> Bool {
         let usesApple = person?.with.contains(Login.apple.name) == true
         return await leaves(.deletes) { session in
             var code: String?
@@ -227,14 +256,43 @@ final class SignedIn {
                 // Without Apple's answer the account goes all the same, and the person hears what is left at Apple
                 do { code = try await asksApple() } catch let e as CancellationError { throw e } catch {}
             }
-            try await service.delete(session, apple: code)
+            let asked = Date.now
+            do { try await service.delete(session, apple: code) } catch let e as AccountService.Fault {
+                // Apple's code wasn't used and counts for five minutes: until then Apple needn't ask again
+                if case .login = e { goesOn = { if let code, asked.timeIntervalSinceNow > -4 * 60 { code } else { try await asksApple() } } }
+                throw e
+            }
             return usesApple && code == nil ? .deletedWithApple : .deleted
+        }
+    }
+
+    /// Somebody has signed in so that the account can be deleted. Only when it is theirs, and they are still at it
+    private func deletesNow(_ came: AccountService.Entered, with login: Login) async throws {
+        do {
+            guard let before = session, let person else { throw CancellationError() }
+            // Nothing names a person but the moment they began, which no login changes
+            let was = try await service.account(before)["person"]?["since"]?.number, all = try await service.account(came.session)
+            // Gone back meanwhile, or signed out
+            guard before == session, let asksApple = goesOn else { throw CancellationError() }
+            guard let was, was == all["person"]?["since"]?.number else { throw AccountService.Fault.said(A.another(than: person)) }
+            safe.put(came.session)
+            session = came.session
+            if login == .apple { folder?[.name] = nil } else { apple = nil }
+            takes(all)
+            Task { [service] in try? await service.signOut(before) }
+            Task { await saysWhichPhone() }
+            await delete(asksApple)
+        } catch {
+            Task { [service] in try? await service.signOut(came.session) }
+            // The one of before may be over by now
+            Task { await look() }
+            throw error
         }
     }
 
     private func leaves(_ how: Leaving, _ asks: (String) async throws -> News) async -> Bool {
         guard let session, leaving == nil else { return false }
-        (leaving, stays) = (how, nil)
+        (leaving, stays, goesOn) = (how, nil, nil)
         defer { leaving = nil }
         do {
             ends(try await asks(session))
@@ -254,7 +312,7 @@ final class SignedIn {
     private func ends(_ news: News) {
         safe.put(nil)
         folder?[.account] = nil
-        (session, apple, person, face, has, heard, isAway, computers, stays) = (nil, nil, nil, nil, nil, nil, nil, [], nil)
+        (session, apple, person, face, has, heard, isAway, computers, stays, goesOn) = (nil, nil, nil, nil, nil, nil, nil, [], nil, nil)
         self.news = news
         folder?[.news] = .string(news.rawValue)
     }
@@ -265,5 +323,9 @@ final class SignedIn {
         news = nil
         folder?[.news] = nil
     }
-    func forgetsStays() { if stays != nil { stays = nil } }
+    func forgetsStays() {
+        if stays != nil { stays = nil }
+        if wantsLogin { goesOn = nil }
+        forgetsFailure()
+    }
 }

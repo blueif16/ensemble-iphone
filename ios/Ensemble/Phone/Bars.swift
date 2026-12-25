@@ -65,7 +65,7 @@ struct TopBar<Under: View, Right: View>: ViewModifier {
     #if os(iOS)
     func body(content: Content) -> some View {
         content
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .goesUnder().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if shown { ToolbarItem(placement: .principal) { words(.center) } }
                 ToolbarItemGroup(placement: .topBarTrailing) { right() }
@@ -74,13 +74,13 @@ struct TopBar<Under: View, Right: View>: ViewModifier {
     }
     #else
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .top, spacing: 0) {
+        content.goesUnder().safeAreaInset(edge: .top, spacing: 0) {
             HStack(spacing: Space.beside) {
                 RoundButton(.back, W.back) {}.floats(in: .circle)
                 if shown { words(.center).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
                 HStack(spacing: Space.card) { right() }.frame(minWidth: Size.touch)
             }
-            .padding(.horizontal, Space.float).padding(.bottom, Space.beside).background(.paper)
+            .padding(.horizontal, Space.float).padding(.bottom, Space.beside)
         }
     }
     #endif
@@ -90,6 +90,6 @@ struct TopBar<Under: View, Right: View>: ViewModifier {
             Text(title).type(.head).foregroundStyle(.ink)
             HStack(spacing: 6) { under() }.type(.small).foregroundStyle(.ink3)
         }
-        .lineLimit(1).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        .lineLimit(1).barLetters().accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
 }

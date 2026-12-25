@@ -20,27 +20,22 @@ private struct PlaceItself: ViewModifier {
     @Environment(\.accessibilityVoiceOverEnabled) private var spoken
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
-    /// How far down it was when the places last came or went, and whether the page lies under the clock
+    /// How far down it was when the places last came or went
     @State private var from = 0
-    @State private var under = false
 
     /// In steps of four points, so that nothing is worked out for the ones between
     nonisolated private struct Far: Equatable { let down: Int, more: Bool }
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.bottom, wide ? Space.edge : max(0, PlacesBar.room(pill: NowPill.says(phone, in: ways.place)) - edges.bottom), for: .scrollContent)
+            .contentMargins(.bottom, wide ? Space.edge : PlacesBar.room(under: ways.dock.over, edges) - edges.bottom, for: .scrollContent)
             .onScrollGeometryChange(for: Far.self) { Far(down: Int(($0.contentOffset.y + $0.contentInsets.top) / 4), more: $0.contentSize.height + $0.contentInsets.bottom - $0.visibleRect.maxY > 4) } action: { reads($1) }
-            .overlay(alignment: .top) {
-                LinearGradient(stops: [.init(color: .paper, location: 0.62), .init(color: .paper.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: edges.top + 20).offset(y: -edges.top).opacity(under ? 1 : 0).animation(.ease, value: under).allowsHitTesting(false)
-            }
+            .goesUnder(after: 60)
             .withoutBar()
             .onAppear { (from, ways.dock.mini) = (0, false) }
     }
 
     private func reads(_ now: Far) {
-        if under != (now.down > 15) { under.toggle() }
         if now.down < 6 || now.down < from - 2 { small(false) } else if now.down > from + 2, now.more { small(true) }
         if abs(now.down - from) > 2 || now.down < 6 { from = now.down }
     }
@@ -101,7 +96,7 @@ nonisolated func sentences(_ one: String, _ two: String) -> String {
     return ".?!…".contains(end) ? "\(one) \(two)" : "\(one). \(two)"
 }
 
-/// On which computer something is, by its id, where there are several
+/// On which computer the thing is that a page is about, by its id, where there are several
 struct There: View {
     let id: String
     init(_ id: String) { self.id = id }
@@ -126,11 +121,36 @@ struct ComputerLine: View {
         .type(.small).foregroundStyle(.ink3).accessibilityElement(children: .combine)
     }
 }
+/// The same in a list, where it has no line of its own: it follows the words that a row has to say. "Draft 3 is ready for you · Studio"
+struct SaysWhere: View {
+    private let words: String
+    private let colour: Color
+    private let at: String?
+    private let lines: Int?
+    /// `at`: the id of what it is about. `lines`: how many the words may take
+    init(_ words: String, in colour: Color, at: String?, lines: Int? = nil) { (self.words, self.colour, self.at, self.lines) = (words, colour, at, lines) }
+    @Environment(Phone.self) private var phone
+    @Environment(\.dynamicTypeSize) private var text
+
+    var body: some View {
+        let place = at.map(phone.place) ?? ""
+        if !words.isEmpty || !place.isEmpty {
+            // The dot stays with the word before it, so no line begins with one
+            let its = Text(words).foregroundStyle(colour), there = Text(words.isEmpty ? place : "\u{A0}· \(place)").foregroundStyle(.ink3)
+            (place.isEmpty ? its : Text("\(its)\(there)")).lineLimit(lines.map { text.lines(place.isEmpty ? $0 : $0 + 1) })
+        }
+    }
+}
 extension Phone {
-    /// The same, for VoiceOver: "Studio, offline. "
-    func spoken(_ id: String) -> String {
+    /// On which computer something is, by its id, where there are several: "Studio", "MacBook, offline". When none of them is there the pill says that once
+    func place(_ id: String) -> String {
         let its = whose(id)
-        return its.called.isEmpty ? "" : "\(its.called)\(its.off ? W.andOffline : ""). "
+        return its.called.isEmpty ? "" : its.called + (its.off && computers.contains(where: \.live) ? W.andOffline : "")
+    }
+    /// The same before other words, for VoiceOver: "Studio. "
+    func spoken(_ id: String) -> String {
+        let place = place(id)
+        return place.isEmpty ? "" : "\(place). "
     }
 }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What our cloud has of the person's and why, and how long it stays, which opens the days
+/// What our cloud has of the person's, and what leaves when, which opens the days
 struct CloudPart: View {
     let has: Has
     @State private var opens = false
@@ -10,11 +10,11 @@ struct CloudPart: View {
             PartHead(A.inCloud)
             VStack(alignment: .leading, spacing: 6) {
                 Text(A.cloudHas(has)).type(.body).foregroundStyle(.ink)
-                Text(A.cloudLead(has)).type(.small).foregroundStyle(.ink2)
+                Text(A.onlyYours).type(.small).foregroundStyle(.ink2)
             }
             .padding(.horizontal, Space.edge)
             if has.sum.any {
-                Button { opens = true } label: { ItemRow(A.howLong, about: A.howLongBody(Days(has))) }.buttonStyle(RowButton()).padding(.top, 12)
+                Button { opens = true } label: { ItemRow(A.whatLeaves, about: A.whatLeavesBody(Days(has))) }.buttonStyle(RowButton()).padding(.top, 12)
                     .sheet(isPresented: $opens) { CloudSheet(has: has) }
             }
         }
@@ -26,11 +26,11 @@ private struct CloudSheet: View {
     let has: Has
 
     var body: some View {
-        let sum = has.sum, days = Days(has)
-        SheetPage(A.howLong, fits: true) {
-            Text(A.howLongBody(days)).type(.body).foregroundStyle(.ink2).padding(.horizontal, Space.edge).padding(.bottom, 12)
-            ForEach(days.all.filter { !$0.isEmpty }) { ItemRow($0.name, about: A.both($0.n, $0.files)) }
-            ItemRow(A.inCloud, value: "\(A.size(sum.bytes)) \(A.ofLimit(has.limit))")
+        let days = Days(has)
+        SheetPage(A.whatLeaves, fits: true) {
+            Text(A.whatLeavesBody(days)).type(.body).foregroundStyle(.ink2).padding(.horizontal, Space.edge).padding(.bottom, 12)
+            ForEach(days.all.filter { !$0.isEmpty }) { ItemRow($0.name, about: A.both($0.n, $0.files.count)) }
+            ItemRow(A.inCloud, value: A.much(has))
             fromEach
         }
     }

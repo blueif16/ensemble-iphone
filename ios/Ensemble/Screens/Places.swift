@@ -6,20 +6,24 @@ struct PlacesBar: View {
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
     @Environment(\.edges) private var edges
+    @Environment(\.dynamicTypeSize) private var text
     @Environment(\.accessibilityReduceMotion) private var still
     @Namespace private var space
 
     /// How far over the screen's edge it stands
     static func floor(_ edges: EdgeInsets) -> CGFloat { max(16, edges.bottom - 12) }
-    /// What a place leaves free at its end, with the pill and without
-    static func room(pill: Bool) -> CGFloat { pill ? 190 : 130 }
+    /// From the screen's edge to the pill
+    private static func pill(_ edges: EdgeInsets) -> CGFloat { floor(edges) + Size.places + Space.card }
+    /// What a place leaves free at its end, `under` a pill as high as it is, or without one
+    static func room(under pill: CGFloat, _ edges: EdgeInsets) -> CGFloat { Self.pill(edges) + (pill > 0 ? pill + 40 : 38) }
 
     var body: some View {
         let mini = ways.dock.mini, says = NowPill.says(phone, in: ways.place)
-        let between = mini && phone.lockScreen.offer == nil // the card needs more room than there is between the two
+        let between = mini && phone.lockScreen.offer == nil && !text.isAccessibilitySize // the card and large letters need more room than there is between the two
         Floating {
             ZStack(alignment: .bottom) {
-                NowPill().padding(.horizontal, between ? 70 : 0).padding(.bottom, between ? 2 : 70)
+                NowPill().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ways.dock.over = $0 }
+                    .padding(.horizontal, between ? 70 : 0).padding(.bottom, between ? 2 : Size.places + Space.card)
                 HStack(spacing: Space.card) {
                     tabs(mini)
                     if mini { Spacer(minLength: 0) }
@@ -30,7 +34,7 @@ struct PlacesBar: View {
         }
         .frame(maxWidth: 430).padding(.horizontal, Space.float).padding(.bottom, Self.floor(edges))
         .frame(maxWidth: .infinity)
-        .background(alignment: .bottom) { if !isOverSky { paper(mini, says) } }
+        .background(alignment: .bottom) { if !isOverSky { paper(mini, over: says && !between) } }
         .animation(still ? nil : .settle, value: mini).animation(still ? nil : .settle, value: says)
         .sensoryFeedback(.selection, trigger: ways.place)
         .accessibilityElement(children: .contain)
@@ -39,10 +43,12 @@ struct PlacesBar: View {
     /// Nothing waits, and the open sky is behind it
     private var isOverSky: Bool { ways.place == .inbox && phone.waits == 0 && phone.known.contains(.inbox) }
 
-    // The page goes into the paper under it
-    private func paper(_ mini: Bool, _ says: Bool) -> some View {
-        LinearGradient(stops: [.init(color: .paper.opacity(0), location: 0), .init(color: .paper, location: mini ? 0.78 : says ? 0.58 : 0.72)], startPoint: .top, endPoint: .bottom)
-            .frame(height: Size.places + Self.floor(edges) + (says && !mini ? 92 : 36)).allowsHitTesting(false)
+    // The page goes into the paper under it, and is gone where the pill ends: between that and the places nothing of a row is left. Large letters are gone
+    // where it begins, since through its glass they couldn't be told from its own
+    private func paper(_ mini: Bool, over: Bool) -> some View {
+        let pill = Self.pill(edges), top = pill + ways.dock.over, high = over ? top + 26 : pill + 28
+        return LinearGradient(stops: [.init(color: .paper.opacity(0), location: 0), .init(color: .paper, location: over ? 1 - (text.isAccessibilitySize ? top : pill) / high : mini ? 0.78 : 0.72)], startPoint: .top, endPoint: .bottom)
+            .frame(height: high).allowsHitTesting(false)
     }
 
     private func tabs(_ mini: Bool) -> some View {
@@ -69,7 +75,8 @@ struct PlacesBar: View {
     }
 }
 
-/// The same on a wide screen: a column at the side, with New over the places and the pill at its foot
+/// The same on a wide screen: a column at the side, with New over the places and the pill at its foot. It is as wide as the names of the places need with
+/// the letters they have
 struct PlacesColumn: View {
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
@@ -87,17 +94,17 @@ struct PlacesColumn: View {
                 .accessibilityLabel(place.words).accessibilityValue(waits > 0 ? W.waits(waits) : "").accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer(minLength: 0)
-            NowPill()
+            NowPill().frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity) // its words don't count: they take the lines they need
         }
         .padding(.top, 24).padding([.horizontal, .bottom], Space.float)
-        .frame(width: 288).background(.paper)
+        .frame(minWidth: 288).fixedSize(horizontal: true, vertical: false).background(.paper)
         .overlay(alignment: .trailing) { Color.edge.frame(width: 1).ignoresSafeArea() }
         .sensoryFeedback(.selection, trigger: ways.place)
     }
 }
 
-/// What goes on, in one pill over the places: in the Inbox who is at work, and on every place that the computer can't be reached. One agent's leads to
-/// its chat, several open as a list.
+/// What goes on, in one pill over the places: in the Inbox who is at work, and on every place that none of the person's computers can be reached. One
+/// agent's leads to its chat, several open as a list.
 struct NowPill: View {
     @Environment(Phone.self) private var phone
     @Environment(Ways.self) private var ways
@@ -105,16 +112,16 @@ struct NowPill: View {
     @State private var opens = false
 
     /// Whether there is anything to say
-    static func says(_ phone: Phone, in place: Place) -> Bool { isAway(phone, place) || (place == .inbox && !phone.working.isEmpty) }
-    // Where an agent is still at work on another computer, the Inbox says that, and the other places what is away
-    private static func isAway(_ phone: Phone, _ place: Place) -> Bool {
+    static func says(_ phone: Phone, in place: Place) -> Bool { isAway(phone) || (place == .inbox && !phone.working.isEmpty) }
+    // While another computer is there, what belongs to the one that is off says so itself
+    private static func isAway(_ phone: Phone) -> Bool {
         let away = Strip.lasts(phone, nil)
-        return !away.isEmpty && (place != .inbox || phone.working.isEmpty || away.count == phone.computers.count(where: \.listed))
+        return !away.isEmpty && away.count == phone.computers.count(where: \.listed)
     }
 
     var body: some View {
         ZStack {
-            if Self.isAway(phone, ways.place) { AwayPill(all: true) } else if ways.place == .inbox, !phone.working.isEmpty { atWork(phone.working) }
+            if Self.isAway(phone) { AwayPill(all: true) } else if ways.place == .inbox, !phone.working.isEmpty { atWork(phone.working) }
         }
         .catches()
         .sheet(isPresented: $opens) { AtWork { opens = false } }
@@ -156,7 +163,7 @@ private struct AtWork: View {
         SheetPage(W.isAtWork, fits: true) {
             ForEach(phone.working) { chat in
                 Button { close(); ways.go(.chat(chat.id)) } label: {
-                    ListRow(chat.title, chat.stands?.title, in: .work) { AgentRing(chat) } tail: { There(chat.id) }
+                    ListRow(chat.title, chat.stands?.title, in: .work, at: chat.id, lead: { AgentRing(chat) })
                 }
                 .buttonStyle(RowButton())
             }

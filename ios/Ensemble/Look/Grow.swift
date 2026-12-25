@@ -9,6 +9,8 @@ import SwiftUI
 /// The places' bar: whether it has drawn back while one reads on, and what falls into its pill
 @Observable final class Dock {
     var mini = false
+    /// How high the pill over the places is, with the letters and the words it has now; 0 while there is none
+    var over: CGFloat = 0
     fileprivate(set) var falls: Falls?
     /// Where the pill is that says what goes on, on whatever page is in front; without a width while there is none
     @ObservationIgnored fileprivate var pill: CGRect?
@@ -110,4 +112,15 @@ extension EnvironmentValues {
         get { self[Edges.self] }
         set { self[Edges.self] = newValue }
     }
+}
+
+nonisolated extension EdgeInsets {
+    /// As what is laid out may go by them. A page's sums come out at 34.00000000000006 for an edge of 34, and a little differently each time: that would be
+    /// taken for a keyboard, and what keeps its distance by it would move the sum again and be laid out without end.
+    var even: EdgeInsets {
+        let its = [top, leading, bottom, trailing].map { ($0 * 100).rounded() / 100 }
+        return EdgeInsets(top: its[0], leading: its[1], bottom: its[2], trailing: its[3])
+    }
+    /// Whether a keyboard takes the room at the bottom, over the phone's `own` edge
+    func hasKeyboard(over own: EdgeInsets) -> Bool { bottom > own.bottom }
 }

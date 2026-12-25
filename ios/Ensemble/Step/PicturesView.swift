@@ -36,7 +36,7 @@ struct PicturesView: View {
                 let tight = writing != nil && free.height < free.width / shape + Strips.pictures
                 PicturesStrip(chat: desk.chat, paths: paths, at: at, pins: pins, go: go).padding(.horizontal, Space.float).padding(.top, 12).padding(.bottom, tight ? 12 : 0)
                 if !tight {
-                    Text(W.ofMany(at + 1, paths.count)).type(.body).monospacedDigit().foregroundStyle(.white).padding(.vertical, 6).padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+                    Text(W.ofMany(at + 1, paths.count)).type(.body).barLetters().monospacedDigit().foregroundStyle(.white).padding(.vertical, 6).padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
                 }
             } else { Color.clear.frame(height: 12) }
         }

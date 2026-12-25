@@ -22,7 +22,7 @@ struct NowCard<Head: View, Acts: View>: View {
             acts
         }
         .padding(.leading, 11).padding([.trailing, .vertical], 9).frame(minHeight: Size.pill)
-        .floats(in: .rect(cornerRadius: Size.pill / 2, style: .continuous), answers: true)
+        .floats(in: .rect(cornerRadius: Size.pill / 2, style: .continuous), answers: true).barLetters()
         .catches()
     }
 
@@ -31,7 +31,7 @@ struct NowCard<Head: View, Acts: View>: View {
             head
             VStack(alignment: .leading, spacing: -4) {
                 Text(status.title).type(.strong).foregroundStyle(ink).lineLimit(2)
-                if !status.line.isEmpty { Text(status.line).type(.small).foregroundStyle(.ink2).lineLimit(1) }
+                if !status.line.isEmpty { Text(status.line).type(.small).foregroundStyle(.ink2).lineLimit(text.isAccessibilitySize ? 2 : 1) }
             }
             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             if open != nil, Acts.self == EmptyView.self { FixedIcon(.back, 20).rotationEffect(.degrees(90)).foregroundStyle(.ink3).padding(.trailing, 8) }

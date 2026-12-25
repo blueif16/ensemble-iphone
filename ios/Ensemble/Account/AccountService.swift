@@ -12,6 +12,8 @@ nonisolated struct AccountService: Sendable {
         case away
         /// The session is over
         case over
+        /// It wants to be sure first that it's the person, by a login of just now, and says so
+        case login(String)
         /// The service says why
         case said(String)
     }
@@ -84,6 +86,6 @@ nonisolated struct AccountService: Sendable {
         if status == 200, let its { return its }
         if status == 401, session != nil { throw Fault.over }
         guard let words = its?["error"]?["words"]?.string, !words.isEmpty else { throw Fault.away }
-        throw Fault.said(words)
+        throw its?["error"]?["code"] == "login" ? Fault.login(words) : .said(words)
     }
 }

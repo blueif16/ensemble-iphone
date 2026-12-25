@@ -6,7 +6,7 @@ struct EnsembleApp: App {
     /// What the app keeps on this phone
     private static let folder = URL.applicationSupportDirectory.appending(path: "Ensemble")
     @State private var phone: Phone
-    @State private var signedIn = SignedIn(folder: EnsembleApp.folder.appending(path: "account"))
+    @State private var signedIn: SignedIn
     @State private var ways = Ways()
     @State private var code: String?
     /// What this phone keeps has been read: before that nothing is known, not even whether it is connected
@@ -16,6 +16,9 @@ struct EnsembleApp: App {
     init() {
         let phone = Phone(folder: Self.folder)
         _phone = State(initialValue: phone)
+        let signedIn = SignedIn(folder: Self.folder.appending(path: "account"))
+        signedIn.phone = phone
+        _signedIn = State(initialValue: signedIn)
         // For an answer on a notification iOS starts the app behind the others, without any page
         AppleNotices.shared.pressed = { its, done in
             inTheBackground {

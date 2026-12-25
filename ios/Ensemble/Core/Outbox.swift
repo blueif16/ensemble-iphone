@@ -43,6 +43,8 @@ final class Outbox {
     @ObservationIgnored weak var phone: Phone?
     @ObservationIgnored private let typed: Typed
     @ObservationIgnored private var waiting: [String: CheckedContinuation<Result<JSON, Refused>?, Never>] = [:]
+    /// On their way, until their answer is taken in here: between the two nobody may take one for new and send it once more
+    @ObservationIgnored private var under: Set<String> = []
     /// The entry whose refusal the screen that is open says itself: the answer to a review. One that waited on the phone meanwhile stands in its chat with
     /// the reason.
     @ObservationIgnored var inFront: String?
@@ -233,6 +235,8 @@ final class Outbox {
     /// Whether the next one can go now. It can't when the connection has ended before there was an answer
     private func sends(_ e: Entry, _ with: JSON, _ c: Computer) async -> Bool {
         guard let phone else { return false }
+        guard under.insert(e.id).inserted else { return true }
+        defer { under.remove(e.id) }
         if e.went != true { change(e.id) { $0.went = true } }
         do {
             let ok = try await phone.ask(e.what, with, of: c, id: e.id)

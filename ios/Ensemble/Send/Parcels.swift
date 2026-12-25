@@ -7,7 +7,7 @@ import Foundation
 @Observable
 final class Parcels {
     private(set) var all: [String: Parcel] = [:]
-    /// What stands in a message that isn't sent yet, by the name its files have in `Keep`: `with:CHAT`, `with:new`
+    /// What stands in a message that isn't sent yet, by the name its files have in `Keep`: `with:CHAT`, `with:new`, `with:WORKFLOW`
     private var chosen: [String: [String]] = [:]
     /// The service takes no more from these devices today. It goes on by itself
     private(set) var isUsedUp = false
@@ -24,6 +24,8 @@ final class Parcels {
     @ObservationIgnored private var making: Set<String> = []
     @ObservationIgnored private var last: Task<Void, Never>?
     @ObservationIgnored private var asking: Set<String> = []
+    /// Those that iOS has all the missing parts of, with the connection and the computer that the service was told then. It isn't told again meanwhile
+    @ObservationIgnored private var goesUp: [String: String] = [:]
     /// Those the service didn't keep, though it had been told of them
     @ObservationIgnored private var lost: Set<String> = []
     @ObservationIgnored private var pause: Task<Void, Never>?
@@ -157,6 +159,7 @@ final class Parcels {
         let named = Set(chosen.values.joined()).union(phone.outbox.every.flatMap { $0.files ?? [] })
         for p in all.values where !named.contains(p.id) {
             all[p.id] = nil
+            goesUp[p.id] = nil
             lost.remove(p.id)
             for part in 0..<p.parts { gone["\(p.id)/\(part)"] = nil }
             carrier?.stop(p.id)
@@ -251,7 +254,7 @@ final class Parcels {
         guard phone.account.may, let room = phone.account.room else { return }
         drop()
         if !all.values.contains(where: isOwed) { isSignedOut = false }
-        for p in all.values where isOwed(p) && !asking.contains(p.id) && phone.computers.contains(where: { $0.id == p.to }) {
+        for p in all.values where isOwed(p) && !asking.contains(p.id) && goesUp[p.id] != "\(room.session)/\(p.to)" && phone.computers.contains(where: { $0.id == p.to }) {
             asking.insert(p.id)
             Task {
                 await tell(p, room)
@@ -281,6 +284,7 @@ final class Parcels {
                 // Behind the others iOS would let it wait. One part goes in the seconds there are
                 carrier.put(place(p.id).appending(path: "\(part)"), request, atOnce: !phone.isInFront && now.parts == 1)
             }
+            goesUp[p.id] = "\(room.session)/\(p.to)"
             came(p.id)
         } catch {
             switch (error as? Refused)?.code {
@@ -306,6 +310,7 @@ final class Parcels {
         case .ended(let name, let status):
             let id = String(name.prefix(32))
             gone[name] = nil
+            if ![200, 201].contains(status) { goesUp[id] = nil }
             guard let p = all[id], p.error == nil, let part = Int(name.dropFirst(33)) else { return }
             switch status {
             case 200, 201:
@@ -348,6 +353,7 @@ final class Parcels {
     func retry(_ ids: [String]) {
         for id in ids where all[id]?.bytes != nil {
             lost.remove(id)
+            goesUp[id] = nil
             change(id) { ($0.error, $0.told) = (nil, nil) }
         }
         go()

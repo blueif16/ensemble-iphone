@@ -28,8 +28,7 @@ private struct WorkflowRow: View {
                 Text(workflow.title).type(.title).foregroundStyle(.ink)
                 if let about = workflow.about, !about.isEmpty { Text(about).type(.body).foregroundStyle(.ink2) }
                 InOneLine(steps: workflow.steps.flat)
-                Text([Step].withYou(workflow.steps)).type(.small).foregroundStyle(.ink2)
-                There(workflow.id)
+                SaysWhere([Step].withYou(workflow.steps), in: .ink2, at: workflow.id).type(.small)
             }
             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.edge).padding(.vertical, 14).accessibilityElement(children: .combine)

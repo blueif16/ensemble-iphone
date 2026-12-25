@@ -88,7 +88,7 @@ struct FilmTime: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("\(Text(film.clock).monospacedDigit()) \(film.total > 0 ? W.of(W.clock(film.total, tenths: false)) : "")").type(.body).lineLimit(1).accessibilityHidden(true)
+            Text("\(Text(film.clock).monospacedDigit()) \(film.total > 0 ? W.of(W.clock(film.total, tenths: false)) : "")").type(.body).lineLimit(1).barLetters().accessibilityHidden(true)
             Spacer(minLength: Space.card)
             Button(action: film.mute) { FixedIcon(film.muted ? .mute : .loud).frame(width: Size.touch, height: Size.touch).contentShape(.circle) }
                 .buttonStyle(CardButton()).accessibilityLabel(film.muted ? W.sound : W.mute)

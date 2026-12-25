@@ -89,6 +89,16 @@ extension View {
     func type(_ kind: Kind) -> some View { modifier(Typeset(kind)) }
 }
 
+extension View {
+    /// For what floats over a page: from here on its letters don't grow, so that the page keeps its room, and one that is held shows its words large, as a
+    /// phone's own bars do
+    func barLetters() -> some View { dynamicTypeSize(...DynamicTypeSize.accessibility1).accessibilityShowsLargeContentViewer() }
+}
+nonisolated extension DynamicTypeSize {
+    /// How many lines the words of `usual` ones may take. With the largest letters about a third as many stand in one
+    func lines(_ usual: Int) -> Int { isAccessibilitySize ? 3 * usual : usual }
+}
+
 private struct Typeset: ViewModifier {
     @ScaledMetric private var grown: CGFloat
     private let kind: Kind

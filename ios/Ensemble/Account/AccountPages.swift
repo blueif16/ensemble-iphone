@@ -25,7 +25,7 @@ extension SignedIn {
 
 /// What deleting the account takes, what it leaves, and what to know before
 nonisolated struct Deleting: Equatable {
-    nonisolated enum Sign { case person, logins, copies, rings, computers, list, phone }
+    nonisolated enum Sign { case person, logins, copies, links, rings, computers, list, boards, phone }
     nonisolated struct Part: Equatable, Identifiable {
         let sign: Sign, name, words: String
         var id: Sign { sign }
@@ -37,16 +37,17 @@ nonisolated struct Deleting: Equatable {
 
     /// `has`: nothing while the service hasn't said it. `computers`: those known without it. `connected`: this phone is, to computers.
     init(_ person: Person, _ has: Has?, computers: [Has.Device], connected: Bool) {
-        let sum = has?.sum
         goes = [
             Part(sign: .person, name: A.ofYou(person), words: person.address.isEmpty ? person.name : person.address),
             Part(sign: .logins, name: A.yourLogin(person.with), words: A.yourLoginBody(person.with)),
-            sum?.any == false ? nil : Part(sign: .copies, name: A.copiesGo, words: sum.map { "\(A.both($0)), \(A.size($0.bytes))" } ?? ""),
+            has?.sum.any == false ? nil : Part(sign: .copies, name: A.copiesGo, words: has.map { "\(A.both($0.sum)), \(A.size($0.copied))" } ?? ""),
+            (has?.links ?? 0) > 0 ? Part(sign: .links, name: A.linksGo, words: A.linksGoBody) : nil,
             has?.devices.contains(where: \.isPhone) == true ? Part(sign: .rings, name: A.rings, words: A.ringsBody) : nil,
         ].compactMap { $0 }
         stays = [
-            computers.isEmpty ? nil : Part(sign: .computers, name: A.onComputers(computers.map(\.name)), words: A.onComputersBody(computers.count)),
+            computers.isEmpty ? nil : Part(sign: .computers, name: A.onComputers(computers.map(\.name)), words: A.onComputersBody(devices: has?.devices.count ?? computers.count)),
             computers.isEmpty ? nil : Part(sign: .list, name: A.listStays, words: A.listStaysBody),
+            has?.boards == true ? Part(sign: .boards, name: A.boardsStay, words: A.boardsStayBody) : nil,
             connected ? Part(sign: .phone, name: A.phoneStays, words: A.phoneStaysBody) : nil,
         ].compactMap { $0 }
         guard let has else {

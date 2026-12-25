@@ -5,7 +5,7 @@ import SwiftUI
 
 /// A row, from edge to edge: what it is, and under it in small what there is to say, in the colour that says how it stands. `lead` is before the words,
 /// `tail` after them: `Button { … } label: { ListRow(chat.title, says, in: .youInk) { AgentRing(chat) } }.buttonStyle(RowButton())`. `at`: the id of what
-/// it is, and under its words stands on which computer that is, where there are several
+/// it is, and after its words stands on which computer that is, where there are several
 struct ListRow<Lead: View, Tail: View>: View {
     private let title: String
     private let words: String?
@@ -15,6 +15,7 @@ struct ListRow<Lead: View, Tail: View>: View {
     private let at: String?
     private let lead: Lead
     private let tail: Tail
+    @Environment(\.dynamicTypeSize) private var text
 
     /// `strong`: its name counts, as in the Inbox. `lines`: how many the words may take
     init(_ title: String, _ words: String? = nil, in colour: Color = .ink2, strong: Bool = false, lines: Int = 1, at: String? = nil,
@@ -23,15 +24,18 @@ struct ListRow<Lead: View, Tail: View>: View {
     }
 
     var body: some View {
+        // With the largest letters what is after the words goes under them
+        let beside = text.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.card)) : AnyLayout(HStackLayout(spacing: Space.beside))
         HStack(spacing: Space.beside) {
             lead
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).type(strong ? .strong : .body).foregroundStyle(.ink).lineLimit(2)
-                if let words, !words.isEmpty { Text(words).type(.small).foregroundStyle(colour).lineLimit(lines) }
-                if let at { There(at) }
+            beside {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).type(strong ? .strong : .body).foregroundStyle(.ink).lineLimit(text.lines(2))
+                    SaysWhere(words ?? "", in: colour, at: at, lines: lines).type(.small)
+                }
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+                tail
             }
-            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
-            tail
         }
         .padding(.horizontal, Space.edge).padding(.vertical, 10).frame(minHeight: 64)
     }
@@ -223,6 +227,7 @@ struct GoesOn<Lead: View, Tail: View>: View {
     private let floats: Bool
     private let lead: Lead
     private let tail: Tail
+    @Environment(\.dynamicTypeSize) private var text
     /// `lines`: how many the words may take, where they have to be read whole. `floats`: false where it stands in something that floats
     init(_ title: String, _ words: String, in colour: Color, lines: Int = 1, floats: Bool = true, @ViewBuilder lead: () -> Lead, @ViewBuilder tail: () -> Tail = { EmptyView() }) {
         (self.title, self.words, self.colour, self.lines, self.floats, self.lead, self.tail) = (title, words, colour, lines, floats, lead(), tail())
@@ -230,11 +235,12 @@ struct GoesOn<Lead: View, Tail: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Size.pill / 2, style: .continuous)
-        if floats { row.contentShape(shape).floats(in: shape, answers: true) } else { row.contentShape(shape) }
+        if floats { row.contentShape(shape).floats(in: shape, answers: true).barLetters() } else { row.contentShape(shape) }
     }
 
     private var row: some View {
-        HStack(spacing: 10) {
+        let lines = text.isAccessibilitySize ? max(2, lines) : lines
+        return HStack(spacing: 10) {
             lead
             VStack(alignment: .leading, spacing: -4) {
                 Text(title).type(.strong).foregroundStyle(.ink).lineLimit(lines)

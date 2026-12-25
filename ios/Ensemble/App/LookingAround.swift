@@ -14,7 +14,7 @@ struct LookingAround: View {
                 Spacer(minLength: 0)
                 Button(W.leaveExample, action: leave).buttonStyle(LinkButton(small: true)).fixedSize()
             }
-            .padding(.horizontal, Space.edge)
+            .padding(.horizontal, Space.edge).dynamicTypeSize(...DynamicTypeSize.accessibility1)
             MainView(code: .constant(nil)).asksBeforeLeaving()
         }
         .background(.paper)

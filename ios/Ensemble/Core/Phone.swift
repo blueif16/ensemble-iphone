@@ -94,6 +94,8 @@ final class Phone {
     /// (`account.holds`): for Notify
     @ObservationIgnored var meets: ((Computer) -> Void)?
     @ObservationIgnored var holds: (([String]) -> Void)?
+    /// Every new connection to the workspace, and that this phone was removed, after which there is none: for the sign-in, which nothing here knows of
+    @ObservationIgnored var enters: (() -> Void)?
 
     init(folder: URL, wires: Wires = Wires()) {
         self.wires = wires
@@ -355,8 +357,10 @@ final class Phone {
         notify.looks()
         lockScreen.looks()
         guard let room else { return computers.forEach { $0.here = false } }
-        files.cloud.enter(room, anew: entered != room.session)
+        let anew = entered != room.session
+        files.cloud.enter(room, anew: anew)
         entered = room.session
+        if anew { enters?() }
         account.may(rightsOf(room.rights))
         enroll(room.computers.map { Device(id: $0.id, name: $0.name) })
         asks.follow()
@@ -435,6 +439,7 @@ final class Phone {
         keep.typed.set("removed", account.known.map { .string($0.id) })
         stands(.removed)
         clear()
+        enters?()
     }
 
     /// The person disconnects this phone, also with nobody there to hear it: those who ring it have a few seconds for that, and then nothing stays.

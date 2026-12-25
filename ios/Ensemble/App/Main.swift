@@ -28,7 +28,7 @@ struct MainView: View {
         .animation(.settle, value: [connects, asksToRing])
         .onChange(of: left) { if left { ways.forget() } }
         // The keyboard is none of the phone's own edges
-        .background { Color.clear.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { if $0.bottom < 100 { edges = $0 } } }
+        .background { Color.clear.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets.even } action: { if $0.bottom < 100 { edges = $0 } } }
         .environment(\.edges, edges)
     }
 
@@ -68,7 +68,7 @@ struct MainView: View {
 }
 
 /// What is only visited: it rises over the page, one closes it by drawing it down, and in it pages open as anywhere else
-private struct Tray: View {
+struct Tray: View {
     @Environment(Ways.self) private var ways
     /// What was in it, to be seen while it goes down
     @State private var was: [Way] = []
@@ -99,10 +99,13 @@ extension Ways {
     }
 }
 
-/// The page at an address
+/// The page at an address. Another address is another page: where one takes the place of another of its kind, as a link and a notification do it, SwiftUI would go on
+/// with what that one kept, its draft, its words and what its buttons answer, under the new name.
 struct PageOf: View {
     let way: Way
-    var body: some View {
+    var body: some View { page.id(way) }
+
+    @ViewBuilder private var page: some View {
         switch way {
         case .inbox: InboxScreen()
         case .chats: ChatsScreen()
