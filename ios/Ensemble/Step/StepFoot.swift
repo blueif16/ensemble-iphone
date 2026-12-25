@@ -1,0 +1,135 @@
+import SwiftUI
+
+/// The foot of a draft: what the person can answer now, or the note that is being written. `leaves`: it is answered, and the page has nothing more to say
+struct StepFoot: View {
+    let desk: StepDesk
+    let leaves: () -> Void
+    @Environment(Ways.self) private var ways
+    @Environment(\.dynamicTypeSize) private var text
+
+    var body: some View {
+        VStack(spacing: Space.card) {
+            if desk.writes { NoteBox(desk: desk) } else {
+                AwayPill().padding(.horizontal, Space.float).givesWay(to: desk.saying)
+                if let foot = desk.foot { acts(foot).transition(.opacity) }
+            }
+        }
+    }
+
+    @ViewBuilder private func acts(_ foot: StepDesk.Foot) -> some View {
+        switch foot {
+        case .answer: answer
+        case .kept(_, _, let entry): if let entry { Beside { Button { desk.takeBack(entry) } label: { Half(W.takeBack) }.buttonStyle(TintedButton()) } }
+        case .newer(_, _, let button, let film): Beside { Button { desk.show(desk.step?.round) } label: { Half(button, film ? .play : nil) }.buttonStyle(MainButton()) }
+        case .state(let st, let next):
+            if let next, let button = st.button { Beside { Button { ways.go(.step(chat: desk.chat, step: next)) } label: { Half(button) }.buttonStyle(MainButton()) } }
+        case .older(let back): Beside { Button { desk.show(desk.step?.round) } label: { Half(back) }.buttonStyle(GlassButton()) }
+        case .look: OnlyLook()
+        case .moment: EmptyView()
+        }
+    }
+
+    // ---------- the answer ----------
+
+    @ViewBuilder private var answer: some View {
+        let k = desk.notes.list.count, saying = desk.saying, speaks = desk.takesVoice, under = text.isAccessibilitySize
+        // Several web pages are chosen between on the computer: from here the agent gets words
+        let approves = (desk.review?.pages.count ?? 0) < 2
+        HStack(spacing: 0) {
+            Beside(under: under) {
+                Button { desk.begin() } label: { Half(desk.step?.ask == "answer" ? W.answer : W.writeNote) }.buttonStyle(GlassButton()).givesWay(to: saying)
+                if speaks, !under { SayButton(saying, .foot) }
+                Group {
+                    if k > 0 { Button { saying.then(sends) } label: { Half(W.sendNotes(k)) }.buttonStyle(MainButton()) } else if desk.chooses {
+                        Button { unlessSaid { desk.choose(); leaves() } } label: { Half(W.thisOne) }.buttonStyle(MainButton())
+                    } else if approves { Button { unlessSaid(approve) } label: { Half(W.approve) }.buttonStyle(MainButton()).disabled(desk.calm) }
+                }
+                .givesWay(to: saying)
+            }
+            if speaks, under { SayButton(saying, .foot).padding(.trailing, Space.float) }
+        }
+        .disabled(desk.sending || saying.holdsBack)
+        .saysOver(saying, hold: desk.saysHow)
+    }
+
+    /// What was said a moment ago may have no words yet. Once it has, it is a note, and that is sent instead
+    private func unlessSaid(_ act: @escaping () -> Void) { desk.saying.then { if desk.notes.list.isEmpty { act() } } }
+
+    private func sends() {
+        if desk.review != nil { return answers(false) }
+        desk.send()
+        leaves()
+    }
+    private func approve() {
+        if desk.review != nil { return answers(true) }
+        Task { if await desk.approve(went: leaves) { say(W.approvedSoon) } }
+    }
+    private func answers(_ approved: Bool) {
+        let its = desk.its
+        Task {
+            guard await desk.answer(approved) else { return }
+            say(!its.live ? W.reviewKept(its.called) : approved ? W.approvedSoon : W.answeredSoon)
+            leaves()
+        }
+    }
+}
+
+private func say(_ words: String) { AccessibilityNotification.Announcement(words).post() }
+
+/// The buttons beside each other, each half as wide as there is room, or `under` each other where the letters are large
+private struct Beside<Buttons: View>: View {
+    var under = false
+    @ViewBuilder let buttons: Buttons
+    var body: some View {
+        let all = under ? AnyLayout(VStackLayout(spacing: Space.card)) : AnyLayout(HStackLayout(spacing: Space.card))
+        all { buttons }.padding(.horizontal, Space.float)
+    }
+}
+/// A button's words, as wide and as high as these are
+private struct Half: View {
+    let words: String
+    let icon: AppIcon.Name?
+    init(_ words: String, _ icon: AppIcon.Name? = nil) { (self.words, self.icon) = (words, icon) }
+    var body: some View { Named(words, icon).frame(maxWidth: .infinity, minHeight: 32).padding(.horizontal, -Space.float) }
+}
+
+/// The field for a note, with the second or the picture it is about. What is typed is on the phone from the first letter.
+private struct NoteBox: View {
+    let desk: StepDesk
+    @FocusState private var writes: Bool
+
+    var body: some View {
+        if let note = desk.notes.writing {
+            let old = note.old == true
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .bottom, spacing: 10) {
+                    if let at = desk.where(note) { Text(at).type(.strong).monospacedDigit().foregroundStyle(.youInk).fixedSize().padding(.vertical, 10) }
+                    MessageField(note.at == nil && note.place == nil ? W.noteWhole : W.noteHere, text: Binding { note.words } set: { desk.type($0) }, label: W.noteHere).focused($writes).padding(.vertical, 2)
+                    Button(action: keep) { FixedIcon(old ? .check : .up) }.buttonStyle(SendButton())
+                        .disabled(note.words.allSatisfy(\.isWhitespace)).keyboardShortcut(.return, modifiers: .command).accessibilityLabel(old ? W.save : W.addNote)
+                }
+                .padding(.leading, 18).padding([.trailing, .vertical], 4).frame(minHeight: 52).washed(in: .rect(cornerRadius: Radius.box, style: .continuous))
+                HStack(spacing: Space.edge) {
+                    Button(W.cancel) { desk.close(drop: true) }
+                    Spacer(minLength: 0)
+                    if old { Button(W.remove) { remove(note) } }
+                }
+                .buttonStyle(LinkButton()).padding(.horizontal, 4)
+            }
+            .padding(.horizontal, Space.float).padding(.top, 14)
+            .background(.paper, in: Leaf(radius: Radius.button))
+            .onAppear { writes = true }
+            // A tap on the picture says where, and the writing goes on
+            .onChange(of: note.place) { writes = true }
+        }
+    }
+
+    private func keep() {
+        desk.keepNote()
+        say(W.yourNotes)
+    }
+    private func remove(_ note: Note) {
+        desk.close(drop: true)
+        desk.remove(note.id)
+    }
+}

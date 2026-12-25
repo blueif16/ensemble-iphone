@@ -1,0 +1,43 @@
+# The iPhone app compiled by Xcode and photographed in simulators, on one of GitHub's Macs. Nothing starts it by itself, no push either: only somebody by hand.
+name: iPhone
+on:
+  workflow_dispatch:
+
+# All others are none with that. Nothing here signs, sends or publishes anything
+permissions:
+  contents: read
+
+# A newer one ends an older one
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    name: Compile, photograph
+    # Such a Mac is free for a public repository, and costs by the minute in a private one
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-26
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile
+        timeout-minutes: 45
+        run: ios/dev/ci/build.sh "$RUNNER_TEMP/iphone"
+      # It ends by itself before that (MOST in ios/dev/ci/shared.mjs), so that there is always a page
+      - name: Pictures
+        timeout-minutes: 55
+        run: node ios/dev/ci/pictures.mjs "$RUNNER_TEMP/iphone"
+      - name: Page
+        if: ${{ !cancelled() }}
+        run: node ios/dev/ci/page.mjs "$RUNNER_TEMP/iphone"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone
+          path: ${{ runner.temp }}/iphone/result
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 1 # the pictures are packed already

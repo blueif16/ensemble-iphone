@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Ensemble</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Commissioner-Regular.ttf</string>
+		<string>Newsreader-Display.ttf</string>
+	</array>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>UNNotificationExtensionCategory</key>
+			<array>
+				<string>allow</string>
+				<string>decline</string>
+				<string>choices</string>
+				<string>choices only</string>
+				<string>answer</string>
+				<string>approve</string>
+				<string>approve only</string>
+				<string>change</string>
+				<string>fix</string>
+				<string>look</string>
+			</array>
+			<key>UNNotificationExtensionDefaultContentHidden</key>
+			<true/>
+			<key>UNNotificationExtensionInitialContentSizeRatio</key>
+			<real>0.4</real>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.usernotifications.content-extension</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).NoticeController</string>
+	</dict>
+</dict>
+</plist>

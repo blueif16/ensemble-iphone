@@ -1,0 +1,47 @@
+// The page's icons (phone/icons.js), their paths unchanged: 24 by 24, drawn with a line of 1.75 with round ends. `ios/dev/look.mjs` compares them.
+nonisolated extension AppIcon.Name {
+    /// The parts that are drawn one over the other
+    var parts: [AppIcon.Part] {
+        switch self {
+        case .robot: [.line("M12 8V4.6", 2), .full("M10.2 3.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z"), .full("M8.5 7.5h7a5 5 0 0 1 5 5V15a5 5 0 0 1-5 5h-7a5 5 0 0 1-5-5v-2.5a5 5 0 0 1 5-5zM9 12a1.75 1.75 0 1 0 0 3.5A1.75 1.75 0 0 0 9 12zm6 0a1.75 1.75 0 1 0 0 3.5A1.75 1.75 0 0 0 15 12z")]
+        case .hand: [.line("M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"), .line("M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"), .line("M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"), .line("M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15")]
+        case .list: [.line("M9 7h9.5M9 12h9.5M9 17h9.5"), .line("M5 7h.01M5 12h.01M5 17h.01", 2.8)]
+        case .bang: [.line("M12 5v8.5M12 18.5v.01", 3)]
+        case .play: [.line("M7 4.5v15l12-7.5z"), .full("M7 4.5v15l12-7.5z")]
+        case .pause: [.line("M8 5v14M16 5v14", 4)]
+        case .stop: [.full("M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z")]
+        case .up: [.line("M12 19V5M5 12l7-7 7 7", 2.2)]
+        case .down: [.line("M6 9l6 6 6-6")]
+        case .right: [.line("M9 6l6 6-6 6")]
+        case .back: [.line("M15 5l-7 7 7 7")]
+        case .close: [.line("M6 6l12 12M18 6L6 18")]
+        case .check: [.line("M5 12.5l4.5 4.5L19 7", 2.4)]
+        case .plus: [.line("M12 5v14M5 12h14")]
+        case .more: [.line("M5 12h.01M12 12h.01M19 12h.01", 2.8)]
+        case .search: [.line("M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-4-4")]
+        case .inbox: [.line("M22 12h-6l-2 3h-4l-2-3H2"), .line("M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z")]
+        case .chat: [.line("M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z")]
+        case .pen: [.line("M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"), .line("M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z")]
+        case .folder: [.line("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z")]
+        case .flow: [.line("M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"), .line("M7 11v4a2 2 0 0 0 2 2h4"), .line("M15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z")]
+        case .film: [.line("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"), .line("M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4")]
+        case .picture: [.line("M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"), .line("M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0"), .line("M21 15l-4-4-9 9")]
+        case .page: [.line("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"), .line("M14 3v5h5M9 13h6M9 17h4")]
+        case .full: [.line("M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7")]
+        case .loud: [.line("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"), .line("M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11")]
+        case .mute: [.line("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"), .line("M16 9.5l5 5M21 9.5l-5 5")]
+        case .computer: [.line("M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"), .line("M9 20h6M12 16v4")]
+        case .pin: [.line("M9 3h6l-1 6 4 4H6l4-4z"), .line("M12 13v8")]
+        case .web: [.line("M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18"), .line("M12 3c2.5 2.600 3.700 5.600 3.700 9s-1.200 6.400-3.700 9c-2.500-2.600-3.700-5.600-3.700-9s1.200-6.400 3.700-9")]
+        case .bell: [.line("M10.3 21a2 2 0 0 0 3.4 0"), .line("M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3")]
+        case .share: [.line("M12 15V3M8 6.5L12 3l4 3.5"), .line("M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1")]
+        case .huApprove: [.line("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"), .line("M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"), .line("m16 11 2 2 4-4")]
+        case .huChoose: [.line("M16 3h5v5"), .line("M8 3H3v5"), .line("M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"), .line("m15 9 6-6")]
+        case .huAnswer: [.line("M7.9 20A9 9 0 1 0 4 16.1L2 22Z"), .line("M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"), .line("M12 17h.01")]
+        case .huReview: [.line("M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"), .line("M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z")]
+        case .huDo: [.line("M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"), .line("M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"), .line("M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"), .line("M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15")]
+        case .huStop: [.line("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"), .line("M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z")]
+        case .person: [.line("M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"), .line("M4.5 20.5C5 16.5 8 14.5 12 14.5s7 2 7.5 6")]
+        }
+    }
+}

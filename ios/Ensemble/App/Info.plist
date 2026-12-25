@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What Xcode doesn't write by itself (GENERATE_INFOPLIST_FILE). The app's id is BUNDLE_ID in the project, as in scripts/names.sh. -->
+<plist version="1.0">
+<dict>
+	<!-- What waits for its computer goes later by itself (Notify/Later.swift) -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(BUNDLE_ID).later</string>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>Ensemble</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>$(BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ensemble</string>
+			</array>
+		</dict>
+	</array>
+	<!-- The folder that the app shares with its notification extension (Notify/Notice.swift) -->
+	<key>GroupFolder</key>
+	<string>group.$(BUNDLE_ID)</string>
+	<!-- No papers for Apple: all of it is published and standard, the system's own (CryptoKit, TLS) and what Noise.xcframework brings (Curve25519,
+	     ChaCha20-Poly1305, BLAKE2s, SPAKE2, the Noise protocol). France wants a declaration of its own before the app is sold there:
+	     privacy-labels.md, "Encryption" -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- Where the keys of the notifications lie in the Keychain, for the app and the extension that opens them (Notify/Notice.swift) -->
+	<key>KeysGroup</key>
+	<string>$(AppIdentifierPrefix)$(BUNDLE_ID).shared</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ensemble uses the camera to read the code your computer shows, so you don't have to type the number, and to take the photos you add to a message.</string>
+	<!-- Said instead of typed (Say/). The recogniser on the phone asks for the microphone alone; the second sentence is there in case an iOS asks for both -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>You can say what should change while a film goes on, and say a message instead of typing it. This phone writes it down. Your voice isn't kept and isn't sent anywhere.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Ensemble writes down what you say, on this phone, and nothing of it is sent to Apple or to us.</string>
+	<!-- What agents do, on the lock screen (Live/LockScreen.swift) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Commissioner-Regular.ttf</string>
+		<string>Commissioner-Medium.ttf</string>
+		<string>Commissioner-SemiBold.ttf</string>
+		<string>Newsreader-Display.ttf</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchGround</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

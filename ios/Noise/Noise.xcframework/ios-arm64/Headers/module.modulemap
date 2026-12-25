@@ -1,0 +1,4 @@
+module Noise {
+    header "noise.h"
+    export *
+}

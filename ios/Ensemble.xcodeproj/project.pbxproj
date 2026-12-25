@@ -1,0 +1,891 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		E5E000000000000000000011 /* Noise.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5E000000000000000000021 /* Noise.xcframework */; };
+		E5E000000000000000000012 /* EnsembleNotices.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E5E000000000000000000023 /* EnsembleNotices.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E5E000000000000000000013 /* EnsembleNoticeAnswers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E5E000000000000000000014 /* EnsembleShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E5E000000000000000000025 /* EnsembleShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E5E000000000000000000015 /* EnsembleLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E5E000000000000000000026 /* EnsembleLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E5E000000000000000000071 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E5E000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E000000000000000000042;
+			remoteInfo = EnsembleNotices;
+		};
+		E5E000000000000000000073 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E5E000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E000000000000000000043;
+			remoteInfo = EnsembleNoticeAnswers;
+		};
+		E5E000000000000000000075 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E5E000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E000000000000000000044;
+			remoteInfo = EnsembleShare;
+		};
+		E5E000000000000000000077 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E5E000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E5E000000000000000000045;
+			remoteInfo = EnsembleLive;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E5E000000000000000000054 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E5E000000000000000000012 /* EnsembleNotices.appex in Embed Foundation Extensions */,
+				E5E000000000000000000013 /* EnsembleNoticeAnswers.appex in Embed Foundation Extensions */,
+				E5E000000000000000000014 /* EnsembleShare.appex in Embed Foundation Extensions */,
+				E5E000000000000000000015 /* EnsembleLive.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		E5E000000000000000000021 /* Noise.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Noise.xcframework; path = Noise/Noise.xcframework; sourceTree = "<group>"; };
+		E5E000000000000000000022 /* Ensemble.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ensemble.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5E000000000000000000023 /* EnsembleNotices.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleNotices.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleNoticeAnswers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5E000000000000000000025 /* EnsembleShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5E000000000000000000026 /* EnsembleLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnsembleLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		E5E000000000000000000061 /* Exceptions for "Ensemble" folder in "Ensemble" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Info.plist,
+			);
+			target = E5E000000000000000000041 /* Ensemble */;
+		};
+		E5E000000000000000000062 /* Exceptions for "Ensemble" folder in "EnsembleNotices" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Link/Base64.swift,
+				Link/LinkError.swift,
+				Link/Sealed.swift,
+				Notify/NoticeButtons.swift,
+				Notify/Notice.swift,
+				Notify/OpenedNotice.swift,
+				Notify/Ticket.swift,
+			);
+			target = E5E000000000000000000042 /* EnsembleNotices */;
+		};
+		E5E000000000000000000063 /* Exceptions for "Notices" folder in "EnsembleNotices" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = E5E000000000000000000042 /* EnsembleNotices */;
+		};
+		E5E000000000000000000064 /* Exceptions for "Ensemble" folder in "EnsembleNoticeAnswers" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/Dates.swift,
+				Core/Words.swift,
+				Link/Base64.swift,
+				Look/AppIcon.swift,
+				Look/Colours.swift,
+				Look/Drawn.swift,
+				Look/IconPaths.swift,
+				Look/Space.swift,
+				Look/Type.swift,
+				Notify/Actions.swift,
+				Notify/NoticeButtons.swift,
+				Notify/OpenedNotice.swift,
+				Phone/TwoTone.swift,
+				Resources/Buttons.xcassets,
+				"Resources/Fonts/Commissioner-Regular.ttf",
+				"Resources/Fonts/Newsreader-Display.ttf",
+			);
+			target = E5E000000000000000000043 /* EnsembleNoticeAnswers */;
+		};
+		E5E000000000000000000065 /* Exceptions for "NoticeAnswers" folder in "EnsembleNoticeAnswers" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = E5E000000000000000000043 /* EnsembleNoticeAnswers */;
+		};
+		E5E000000000000000000066 /* Exceptions for "Ensemble" folder in "EnsembleShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/Dates.swift,
+				Core/Words.swift,
+				Look/AppIcon.swift,
+				Look/Buttons.swift,
+				Look/Colours.swift,
+				Look/Drawn.swift,
+				Look/Feel.swift,
+				Look/Glass.swift,
+				Look/IconPaths.swift,
+				Look/MarkPaths.swift,
+				Look/Marks.swift,
+				Look/Space.swift,
+				Look/Type.swift,
+				Phone/TwoTone.swift,
+				"Resources/Fonts/Commissioner-Medium.ttf",
+				"Resources/Fonts/Commissioner-Regular.ttf",
+				"Resources/Fonts/Commissioner-SemiBold.ttf",
+				"Resources/Fonts/Newsreader-Display.ttf",
+				Send/FileTile.swift,
+				Send/Handed.swift,
+			);
+			target = E5E000000000000000000044 /* EnsembleShare */;
+		};
+		E5E000000000000000000067 /* Exceptions for "Share" folder in "EnsembleShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = E5E000000000000000000044 /* EnsembleShare */;
+		};
+		E5E000000000000000000068 /* Exceptions for "Ensemble" folder in "EnsembleLive" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/Dates.swift,
+				Core/Words.swift,
+				Link/Base64.swift,
+				Link/LinkError.swift,
+				Link/Sealed.swift,
+				Live/AgentRun.swift,
+				Live/LiveFolder.swift,
+				Live/NewChatIntent.swift,
+				Live/WaitsShown.swift,
+				Look/AppIcon.swift,
+				Look/Colours.swift,
+				Look/Drawn.swift,
+				Look/Feel.swift,
+				Look/IconPaths.swift,
+				Look/MarkPaths.swift,
+				Look/Marks.swift,
+				Look/SkyPaint.swift,
+				Look/Space.swift,
+				Look/Type.swift,
+				Notify/Ticket.swift,
+				Phone/TwoTone.swift,
+				"Resources/Fonts/Commissioner-Medium.ttf",
+				"Resources/Fonts/Commissioner-Regular.ttf",
+				"Resources/Fonts/Commissioner-SemiBold.ttf",
+				"Resources/Fonts/Newsreader-Display.ttf",
+				Resources/Sky/asks.png,
+				"Resources/Sky/crest-dark.png",
+				Resources/Sky/crest.png,
+				"Resources/Sky/far-dark.png",
+				Resources/Sky/far.png,
+				Resources/Sky/grain.png,
+				Resources/Sky/moon.png,
+				"Resources/Sky/near-dark.png",
+				Resources/Sky/near.png,
+				Resources/Sky/stars.png,
+			);
+			target = E5E000000000000000000045 /* EnsembleLive */;
+		};
+		E5E000000000000000000069 /* Exceptions for "Live" folder in "EnsembleLive" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = E5E000000000000000000045 /* EnsembleLive */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		E5E000000000000000000031 /* Ensemble */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5E000000000000000000061 /* Exceptions for "Ensemble" folder in "Ensemble" target */,
+				E5E000000000000000000062 /* Exceptions for "Ensemble" folder in "EnsembleNotices" target */,
+				E5E000000000000000000064 /* Exceptions for "Ensemble" folder in "EnsembleNoticeAnswers" target */,
+				E5E000000000000000000066 /* Exceptions for "Ensemble" folder in "EnsembleShare" target */,
+				E5E000000000000000000068 /* Exceptions for "Ensemble" folder in "EnsembleLive" target */,
+			);
+			path = Ensemble;
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000032 /* Notices */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5E000000000000000000063 /* Exceptions for "Notices" folder in "EnsembleNotices" target */,
+			);
+			path = Notices;
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000036 /* NoticeAnswers */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5E000000000000000000065 /* Exceptions for "NoticeAnswers" folder in "EnsembleNoticeAnswers" target */,
+			);
+			path = NoticeAnswers;
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000037 /* Share */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5E000000000000000000067 /* Exceptions for "Share" folder in "EnsembleShare" target */,
+			);
+			path = Share;
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000038 /* Live */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E5E000000000000000000069 /* Exceptions for "Live" folder in "EnsembleLive" target */,
+			);
+			path = Live;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E5E000000000000000000052 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E5E000000000000000000011 /* Noise.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000056 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000152 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000155 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000158 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E5E000000000000000000033 = {
+			isa = PBXGroup;
+			children = (
+				E5E000000000000000000031 /* Ensemble */,
+				E5E000000000000000000032 /* Notices */,
+				E5E000000000000000000036 /* NoticeAnswers */,
+				E5E000000000000000000037 /* Share */,
+				E5E000000000000000000038 /* Live */,
+				E5E000000000000000000034 /* Frameworks */,
+				E5E000000000000000000035 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000034 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				E5E000000000000000000021 /* Noise.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E5E000000000000000000035 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E5E000000000000000000022 /* Ensemble.app */,
+				E5E000000000000000000023 /* EnsembleNotices.appex */,
+				E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */,
+				E5E000000000000000000025 /* EnsembleShare.appex */,
+				E5E000000000000000000026 /* EnsembleLive.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E5E000000000000000000041 /* Ensemble */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000082 /* Build configuration list for PBXNativeTarget "Ensemble" */;
+			buildPhases = (
+				E5E000000000000000000051 /* Sources */,
+				E5E000000000000000000052 /* Frameworks */,
+				E5E000000000000000000053 /* Resources */,
+				E5E000000000000000000054 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E5E000000000000000000072 /* PBXTargetDependency */,
+				E5E000000000000000000074 /* PBXTargetDependency */,
+				E5E000000000000000000076 /* PBXTargetDependency */,
+				E5E000000000000000000078 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000031 /* Ensemble */,
+			);
+			name = Ensemble;
+			packageProductDependencies = (
+			);
+			productName = Ensemble;
+			productReference = E5E000000000000000000022 /* Ensemble.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E5E000000000000000000042 /* EnsembleNotices */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000083 /* Build configuration list for PBXNativeTarget "EnsembleNotices" */;
+			buildPhases = (
+				E5E000000000000000000055 /* Sources */,
+				E5E000000000000000000056 /* Frameworks */,
+				E5E000000000000000000057 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000032 /* Notices */,
+			);
+			name = EnsembleNotices;
+			packageProductDependencies = (
+			);
+			productName = EnsembleNotices;
+			productReference = E5E000000000000000000023 /* EnsembleNotices.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E5E000000000000000000043 /* EnsembleNoticeAnswers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000084 /* Build configuration list for PBXNativeTarget "EnsembleNoticeAnswers" */;
+			buildPhases = (
+				E5E000000000000000000151 /* Sources */,
+				E5E000000000000000000152 /* Frameworks */,
+				E5E000000000000000000153 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000036 /* NoticeAnswers */,
+			);
+			name = EnsembleNoticeAnswers;
+			packageProductDependencies = (
+			);
+			productName = EnsembleNoticeAnswers;
+			productReference = E5E000000000000000000024 /* EnsembleNoticeAnswers.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E5E000000000000000000044 /* EnsembleShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000085 /* Build configuration list for PBXNativeTarget "EnsembleShare" */;
+			buildPhases = (
+				E5E000000000000000000154 /* Sources */,
+				E5E000000000000000000155 /* Frameworks */,
+				E5E000000000000000000156 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000037 /* Share */,
+			);
+			name = EnsembleShare;
+			packageProductDependencies = (
+			);
+			productName = EnsembleShare;
+			productReference = E5E000000000000000000025 /* EnsembleShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E5E000000000000000000045 /* EnsembleLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5E000000000000000000086 /* Build configuration list for PBXNativeTarget "EnsembleLive" */;
+			buildPhases = (
+				E5E000000000000000000157 /* Sources */,
+				E5E000000000000000000158 /* Frameworks */,
+				E5E000000000000000000159 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E5E000000000000000000038 /* Live */,
+			);
+			name = EnsembleLive;
+			packageProductDependencies = (
+			);
+			productName = EnsembleLive;
+			productReference = E5E000000000000000000026 /* EnsembleLive.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E5E000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					E5E000000000000000000041 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E5E000000000000000000042 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E5E000000000000000000043 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E5E000000000000000000044 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E5E000000000000000000045 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = E5E000000000000000000081 /* Build configuration list for PBXProject "Ensemble" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E5E000000000000000000033;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E5E000000000000000000035 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E5E000000000000000000041 /* Ensemble */,
+				E5E000000000000000000042 /* EnsembleNotices */,
+				E5E000000000000000000043 /* EnsembleNoticeAnswers */,
+				E5E000000000000000000044 /* EnsembleShare */,
+				E5E000000000000000000045 /* EnsembleLive */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E5E000000000000000000053 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000057 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000153 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000156 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000159 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E5E000000000000000000051 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000055 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000151 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000154 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5E000000000000000000157 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E5E000000000000000000072 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E000000000000000000042 /* EnsembleNotices */;
+			targetProxy = E5E000000000000000000071 /* PBXContainerItemProxy */;
+		};
+		E5E000000000000000000074 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E000000000000000000043 /* EnsembleNoticeAnswers */;
+			targetProxy = E5E000000000000000000073 /* PBXContainerItemProxy */;
+		};
+		E5E000000000000000000076 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E000000000000000000044 /* EnsembleShare */;
+			targetProxy = E5E000000000000000000075 /* PBXContainerItemProxy */;
+		};
+		E5E000000000000000000078 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E5E000000000000000000045 /* EnsembleLive */;
+			targetProxy = E5E000000000000000000077 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		E5E000000000000000000091 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BUNDLE_ID = ensemble.ensemble;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E5E000000000000000000092 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BUNDLE_ID = ensemble.ensemble;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E5E000000000000000000093 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Ensemble/App/Ensemble.entitlements;
+				INFOPLIST_FILE = Ensemble/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		E5E000000000000000000094 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Ensemble/App/Ensemble.entitlements;
+				INFOPLIST_FILE = Ensemble/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		E5E000000000000000000095 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Notices/Notices.entitlements;
+				INFOPLIST_FILE = Notices/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).notices";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E5E000000000000000000096 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Notices/Notices.entitlements;
+				INFOPLIST_FILE = Notices/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).notices";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		E5E000000000000000000097 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NoticeAnswers/NoticeAnswers.entitlements;
+				INFOPLIST_FILE = NoticeAnswers/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).answers";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E5E000000000000000000098 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NoticeAnswers/NoticeAnswers.entitlements;
+				INFOPLIST_FILE = NoticeAnswers/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).answers";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		E5E000000000000000000099 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share/Share.entitlements;
+				INFOPLIST_FILE = Share/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E5E00000000000000000009A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share/Share.entitlements;
+				INFOPLIST_FILE = Share/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		E5E00000000000000000009B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Live/Live.entitlements;
+				INFOPLIST_FILE = Live/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).live";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E5E00000000000000000009C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Live/Live.entitlements;
+				INFOPLIST_FILE = Live/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).live";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E5E000000000000000000081 /* Build configuration list for PBXProject "Ensemble" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E000000000000000000091 /* Debug */,
+				E5E000000000000000000092 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000082 /* Build configuration list for PBXNativeTarget "Ensemble" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E000000000000000000093 /* Debug */,
+				E5E000000000000000000094 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000083 /* Build configuration list for PBXNativeTarget "EnsembleNotices" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E000000000000000000095 /* Debug */,
+				E5E000000000000000000096 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000084 /* Build configuration list for PBXNativeTarget "EnsembleNoticeAnswers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E000000000000000000097 /* Debug */,
+				E5E000000000000000000098 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000085 /* Build configuration list for PBXNativeTarget "EnsembleShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E000000000000000000099 /* Debug */,
+				E5E00000000000000000009A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5E000000000000000000086 /* Build configuration list for PBXNativeTarget "EnsembleLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5E00000000000000000009B /* Debug */,
+				E5E00000000000000000009C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E5E000000000000000000001 /* Project object */;
+}
