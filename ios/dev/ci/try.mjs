@@ -313,17 +313,19 @@ for (const one of args.filter((x) => x.startsWith("-only-testing:"))) {
 }
 process.exit(65);
 `;
-const phones = (at, has) => `#!/bin/zsh
+// `sticks`: this fails the first time
+const phones = (at, has, sticks) => `#!/bin/zsh
 print -r -- "\${@:2}" >> ${at}/calls
+[[ $2 == "${sticks}" && ! -e "${at}/stuck" ]] && { touch "${at}/stuck"; print -u2 "it is stuck"; exit 1 }
 case $2 in
   list) echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-2":[${has.map((name) => `{"name":"${name}","udid":"had"}`).join()}]}}';;
   create) echo made;;
 esac
 `;
-async function goes(name, has = ["iPhone 17 Pro"], ...ways) {
+async function goes(name, { has = ["iPhone 17 Pro"], sticks } = {}, ...ways) {
   const at = folder(name), app = join(at, "sim/Build/Products/Debug-iphonesimulator/Ensemble.app");
   program(at, "xcodebuild", tests);
-  program(at, "xcrun", phones(at, has));
+  program(at, "xcrun", phones(at, has, sticks));
   writeFileSync(join(at, "package.json"), '{"type":"module"}');
   mkdirSync(app, { recursive: true });
   writeFileSync(join(at, "sim/Build/Products/Ensemble_iphonesimulator26.5-arm64.xctestrun"), "");
@@ -346,19 +348,27 @@ test("the ways are gone, the small phone is made, the Mac does what a test asks 
   assert.match(html, /<ol><li>Inbox, button<\/li><\/ol>/);
 });
 test("only the ways that are asked for, and none that there isn't", async () => {
-  const some = await goes("some", ["iPhone 17 Pro"], "Film", "Order");
+  const some = await goes("some", {}, "Film", "Order");
   assert.equal(some.did.status, 0, some.did.stderr);
   assert.deepEqual(some.its.map((w) => w.name), ["Film", "Order"]);
   assert.doesNotMatch(some.calls, /^create/m);
-  const none = await goes("none", ["iPhone 17 Pro"], "Flim");
+  const none = await goes("none", {}, "Flim");
   assert.equal(none.did.status, 1);
   assert.match(none.did.stderr, /no such way: Flim/);
 });
 test("without the simulator each way says why it wasn't gone", async () => {
-  const { its, did } = await goes("no phone", []);
+  const { its, did } = await goes("no phone", { has: [] });
   assert.equal(did.status, 1);
   assert.match(why(its[0]), /no simulator called iPhone 17 Pro/);
   assert.equal(why(its.at(-1)), null); // the small one is made
+});
+
+test("a simulator that gets stuck before the app is in it is started once more", async () => {
+  for (const sticks of ["bootstatus", "status_bar", "install"]) {
+    const { did, calls } = await goes(`stuck-${sticks}`, { sticks }, "Film");
+    assert.equal(did.status, 0, did.stdout + did.stderr);
+    assert.match(calls, /^bootstatus had -b$[^]*^shutdown had$[^]*^bootstatus had -b$[^]*^install had /m);
+  }
 });
 
 // ---------- the page ----------

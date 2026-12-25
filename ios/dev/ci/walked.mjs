@@ -56,7 +56,7 @@ ${ways.join("\n")}
 ${Object.entries(STATES).map(([group, its]) => `<h3>${group}</h3>\n<div class="row">${Object.entries(its).map(state).join("")}</div>`).join("\n")}
 
 <h2 id="order">The order in which it is read out</h2>
-<p class="quiet">As iOS hands it to who reads it. VoiceOver itself isn't in a simulator: whether it goes the same way has to be heard on a phone.</p>
+<p class="quiet">As iOS hands it to a test, with a few things that VoiceOver leaves out. VoiceOver itself isn't in a simulator: whether it goes the same way has to be heard on a phone.</p>
 <div class="row">${orders.map((l) => `<div class="order"><b>${code(l.order)}</b><ol>${l.items.map((x) => `<li>${code(x)}</li>`).join("")}</ol></div>`).join("")}</div>`;
 
   const summary = `| | |\n|---|---|\n${all.map((w) => { const bad = why(w); return `| ${bad ? "doesn't" : "works"} | ${w.words}${bad ? `. ${bad.replaceAll("|", "\\|")}` : ""} |`; }).join("\n")}`;

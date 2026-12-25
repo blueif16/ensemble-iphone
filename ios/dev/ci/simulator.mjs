@@ -51,17 +51,21 @@ export async function ready({ name, type, needs = [] }, { tool, simctl }, app) {
   if (!udid && type && newest.length) udid = (await simctl("create", name, `com.apple.CoreSimulator.SimDeviceType.${type}`, newest[0][0])).trim();
   if (!udid) throw new Error(`this Mac has no simulator called ${name} with iOS 26 (DEVICES in ios/dev/ci/pages.mjs)`);
   if (process.env.GITHUB_ACTIONS) calm(udid, needs);
-  const start = () => tool("xcrun", ["simctl", "bootstatus", udid, "-b"], { most: 420 });
-  // Now and then one gets stuck while it starts
-  await start().catch(async (e) => {
+  const prepare = async () => {
+    await tool("xcrun", ["simctl", "bootstatus", udid, "-b"], { most: 420 });
+    await simctl("status_bar", udid, "override", "--time", "9:41", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100");
+    // Or the first keyboard is covered by how to slide over it
+    await simctl("spawn", udid, "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true");
+    await simctl("install", udid, app);
+  };
+  // Now and then one gets stuck while it starts, or all of `simctl` with it: what stands behind that comes anew with the next call
+  await prepare().catch(async (e) => {
     if (e.message === LATE) throw e;
-    await simctl("shutdown", udid).catch(() => {});
-    await start();
+    console.log(`${name}: ${e.message}. Once more`);
+    const isStuck = await simctl("shutdown", udid).then(() => false, (e) => e.message.includes("took longer"));
+    if (isStuck && process.env.GITHUB_ACTIONS) await tool("killall", ["-9", "com.apple.CoreSimulator.CoreSimulatorService"]).catch(() => {});
+    await prepare();
   });
-  await simctl("status_bar", udid, "override", "--time", "9:41", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100");
-  // Or the first keyboard is covered by how to slide over it
-  await simctl("spawn", udid, "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true");
-  await simctl("install", udid, app);
   return udid;
 }
 
