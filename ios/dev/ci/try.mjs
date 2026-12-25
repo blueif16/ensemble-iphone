@@ -237,14 +237,17 @@ else if (does === "launch") {
   writeFileSync(a.at(-1), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]));
 }
 `;
+function builds(at) {
+  const app = join(at, "sim/Build/Products/Debug-iphonesimulator/Ensemble.app");
+  mkdirSync(app, { recursive: true });
+  writeFileSync(join(app, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>its.name</string></dict></plist>`);
+}
 async function photograph(name, how = {}, left = 300) {
   const at = folder(name);
   // The simulator's name is its folder's here, so that `at` finds what the app has opened
   program(at, "xcrun", xcrun(at, how));
   writeFileSync(join(at, "package.json"), '{"type":"module"}');
-  const app = join(at, "sim/Build/Products/Debug-iphonesimulator/Ensemble.app");
-  mkdirSync(app, { recursive: true });
-  writeFileSync(join(app, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>its.name</string></dict></plist>`);
+  builds(at);
   writeFileSync(join(at, "calls"), "");
   const did = await start(at, process.execPath, [join(scripts(name, left), "pictures.mjs"), at]);
   for (const pid of existsSync(join(at, "apps")) ? readFileSync(join(at, "apps"), "utf8").trim().split("\n") : []) {
@@ -341,11 +344,11 @@ case $2 in
 esac
 `;
 async function goes(name, { has = ["iPhone 17 Pro"], sticks } = {}, ...ways) {
-  const at = folder(name), app = join(at, "sim/Build/Products/Debug-iphonesimulator/Ensemble.app");
+  const at = folder(name);
   program(at, "xcodebuild", tests);
   program(at, "xcrun", phones(at, has, sticks));
   writeFileSync(join(at, "package.json"), '{"type":"module"}');
-  mkdirSync(app, { recursive: true });
+  builds(at);
   writeFileSync(join(at, "sim/Build/Products/Ensemble_iphonesimulator26.5-arm64.xctestrun"), "");
   const did = await start(at, process.execPath, [join(scripts(name, 300), "walk.mjs"), at, ...ways]);
   return { at, did, its: existsSync(join(at, "walk.json")) ? json(at, "walk.json").all : [], calls: readFileSync(join(at, "calls"), { encoding: "utf8", flag: "a+" }) };
@@ -381,6 +384,14 @@ test("without the simulator each way says why it wasn't gone", async () => {
   assert.equal(why(its.at(-1)), null); // the small one is made
 });
 
+test("the app has been open once before the first way, and the ways are gone also when it wasn't", async () => {
+  // What a test asks the Mac for comes later than all that was done before the tests
+  assert.match((await goes("first-start", {}, "Film")).calls, /^install had [^]*^launch had its\.name$[^]*^terminate had its\.name$[^]*^spawn had defaults write com\.apple\.Accessibility/m);
+  const { did } = await goes("no-first-start", { sticks: "launch" }, "Film");
+  assert.equal(did.status, 0, did.stdout + did.stderr);
+  assert.match(did.stdout, /^iPhone 17 Pro, the first start: .*it is stuck/m);
+});
+
 test("a simulator that gets stuck before the app is in it is started once more", async () => {
   for (const sticks of ["bootstatus", "status_bar", "install"]) {
     const { did, calls } = await goes(`stuck-${sticks}`, { sticks }, "Film");
@@ -405,25 +416,39 @@ test("what the parts found is one again, and a part that never came fails it and
   const files = ["first", "second", "small"].flatMap((part) => readdirSync(join(root, `part-${part}`, "result/walk")));
   assert.equal(new Set(files).size, files.length);
   const joins = async (name, env) => {
-    const at = folder(name), did = await start(at, process.execPath, [join(here, "parts.mjs"), "joins", at], env);
-    return { did, all: json(at, "walk.json").all, at };
+    const at = folder(name), did = await start(at, process.execPath, [join(here, "parts.mjs"), "joins", at], { GITHUB_OUTPUT: join(at, "outputs"), ...env });
+    return { did, all: json(at, "walk.json").all, at, whole: readFileSync(join(at, "outputs"), "utf8") };
   };
   const whole = await joins("joined", { PART: "walk", PARTS: JSON.stringify(outputs) });
-  assert.equal(whole.did.status, 0, whole.did.stderr);
+  assert.deepEqual([whole.did.status, whole.whole], [1, "whole=true\n"], whole.did.stderr);
   assert.deepEqual(whole.all.map((w) => w.name), WAYS.map((w) => w.name));
-  assert.deepEqual(whole.all.filter(why).map((w) => w.name), ["Choice", "Permission"]);
+  assert.deepEqual(whole.all.filter(why).map((w) => w.name), ["Choice", "Permission"]); // that alone fails it
   assert.deepEqual(json(whole.at, "errors.json"), compiled);
   assert.match(readFileSync(join(whole.at, "times"), "utf8"), /^first: Ways \d+\nsecond: Ways \d+\nsmall: Ways \d+\n$/);
   const some = await joins("one lacks", { PART: "all", PARTS: JSON.stringify({ ...outputs, second: undefined }) });
-  assert.equal(some.did.status, 1);
+  assert.deepEqual([some.did.status, some.whole], [1, "whole=false\n"]);
   assert.match(some.did.stdout, /nothing came: pictures, second$/m);
   assert.equal(some.all.length, WAYS.length);
   assert.ok(some.all.filter((w) => w.part === "second").every((w) => /didn't come to its end/.test(why(w))));
   const named = await goes("part-asked", {}, "Film");
-  writeFileSync(join(named.at, "outputs"), "");
+  writeFileSync(join(named.at, "errors.json"), JSON.stringify(compiled));
   await start(named.at, process.execPath, [join(here, "parts.mjs"), "says", named.at, "asked"], { GITHUB_OUTPUT: join(named.at, "outputs") });
-  const one = await joins("only one", { PART: "all", WAYS: "Film", PARTS: JSON.stringify({ asked: readFileSync(join(named.at, "outputs"), "utf8").trim().slice("asked=".length) }) });
-  assert.deepEqual([one.did.status, one.all.map((w) => w.name)], [0, ["Film"]]);
+  const film = readFileSync(join(named.at, "outputs"), "utf8").trim().slice("asked=".length);
+  const one = await joins("only one", { PART: "all", WAYS: "Film", PARTS: JSON.stringify({ asked: film }) });
+  assert.deepEqual([one.did.status, one.whole, one.all.map((w) => w.name)], [0, "whole=true\n", ["Film"]], one.did.stderr);
+  // Pictures that are missing fail it too, and an error
+  const lacks = async (name, files) => {
+    const at = folder(name);
+    for (const [file, its] of Object.entries(files)) writeFileSync(join(at, file), JSON.stringify(its));
+    await start(at, process.execPath, [join(here, "parts.mjs"), "says", at, "pictures"], { GITHUB_OUTPUT: join(at, "outputs") });
+    const did = await start(at, process.execPath, [join(here, "parts.mjs"), "joins", at], { PART: "pictures", PARTS: JSON.stringify({ pictures: readFileSync(join(at, "outputs"), "utf8").trim().slice("pictures=".length) }) });
+    return did.status;
+  };
+  const bad = { errors: [{ kind: "error", at: "", text: "bad", in: ["sim"], targets: [] }], warnings: [] };
+  assert.equal(await lacks("all pictures", { "errors.json": compiled, "pictures.json": [{ file: "a.jpg" }] }), 0);
+  assert.equal(await lacks("a picture lacks", { "errors.json": compiled, "pictures.json": [{ file: "a.jpg" }, { why: "late" }] }), 1);
+  assert.equal(await lacks("no pictures", { "errors.json": compiled }), 1);
+  assert.equal(await lacks("an error", { "errors.json": bad, "pictures.json": [{ file: "a.jpg" }] }), 1);
 });
 
 // ---------- the page ----------

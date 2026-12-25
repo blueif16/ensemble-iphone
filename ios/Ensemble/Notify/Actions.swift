@@ -13,8 +13,6 @@ nonisolated extension Buttons {
         let own: [UNNotificationAction] = switch self {
         case .allow: seen ? [no, Self.button(.choose([Press.accept]), W.allow, "check")] : [no]
         case .decline: [no]
-        // A category that has only a field: iOS opens it at once, with its keyboard, and the choices that our page puts there would lie under it, out of VoiceOver's reach
-        case .choices where choices.isEmpty: []
         case .choices, .answer: [Self.field(W.ownAnswer, W.ownAnswer)]
         case .choicesOnly, .look: []
         case .approve: [note, yes]

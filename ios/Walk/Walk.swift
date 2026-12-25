@@ -38,11 +38,12 @@ import XCTest
 
     // ---------- starting it ----------
 
-    /// The app anew, with what the computers have in this scene (Core/Sample.swift)
-    func starts(_ scene: String = "", at address: String? = nil, _ sees: String, state: String? = nil, _ why: (Seen) -> String?) throws {
+    /// The app anew, with what the computers have in this scene (Core/Sample.swift). `letters`: how large they are, by UIKit's name for it
+    func starts(_ scene: String = "", at address: String? = nil, letters: String? = nil, _ sees: String, state: String? = nil, _ why: (Seen) -> String?) throws {
         app.terminate()
         for end in ["", ".open", ".heard", ".rings"] { try? FileManager.default.removeItem(atPath: file + end) }
         app.launchEnvironment = ["SAMPLE": file, "SCENE": scene]
+        app.launchArguments = letters.map { ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\($0)"] } ?? []
         try step("The app starts" + (scene.isEmpty ? "" : ", “\(scene)”"), sees, within: 20, state: state) {
             app.launch()
             if let address { try tell(address) }
@@ -83,6 +84,14 @@ import XCTest
             one.tap()
             guard until(6, { app.keyboards.firstMatch.exists }) else { throw Trouble("the field “\(field)” doesn't take the keyboard") }
             one.typeText(words)
+        }, why: why)
+    }
+
+    /// Which leads to the beginning of a page, in every app
+    func tapsClock(_ sees: String, why: (Seen) -> String?) throws {
+        try step("Tap the clock", sees, on: app, {
+            phone.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.02)).tap()
+            rest(1.5)
         }, why: why)
     }
 
@@ -183,6 +192,10 @@ import XCTest
         let all = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS %@", words))
         return all.firstMatch.waitForExistence(timeout: seconds) ? all.firstMatch : nil
     }
+
+    /// Whether a notification that is open has this button. The buttons stand beside its page, and `Seen` ends at that: `snapshot()` leaves out what a person can press
+    /// there, and the description of the same screen has it
+    func offers(_ button: String) -> Bool { phone.debugDescription.split(separator: "\n").contains { $0.contains(" Button, ") && $0.contains("label: '\(button)'") } }
 
     /// Off, and on again: then the lock screen is there
     func locks() throws {

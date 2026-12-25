@@ -45,10 +45,7 @@ final class States: Walking {
             try w.starts("agents", at: Walk.chat("appify"), "An agent at work") { $0.lacks("Clip 10 is in work.") }
             try w.press("Clips", begins: true, "Every step, from the one in work on", state: "chat-steps") { $0.lacks("Recordings", "Rough cut", "9 of 14") }
             try w.starts("films", at: Walk.chat("bee"), "A long chat, at its newest") { $0.lacks("Draft 3 is ready.") ?? $0.still("To the newest") }
-            try w.step("Tap the clock", "Its beginning, where it stays, and a button that leads to the newest", on: w.app) {
-                w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.03)).tap()
-                w.rest(1.5)
-            } why: { $0.lacks("Make a short film about", "To the newest") }
+            try w.tapsClock("Its beginning, where it stays, and a button that leads to the newest") { $0.lacks("Make a short film about", "To the newest") }
             try w.press("To the newest", "The newest again") { $0.lacks("Draft 3 is ready.") ?? $0.still("To the newest") }
             try w.starts("films", at: Walk.chat("spring"), "A chat in which nothing goes on") { $0.lacks("Ideas for the spring promo?") }
             try w.step("Press the box", "The keyboard, and the words over it", state: "chat-keyboard") { try w.field("Message").tap() } why: { s in w.app.keyboards.firstMatch.exists ? s.lacks("Three directions") : "there is no keyboard" }
@@ -148,6 +145,9 @@ final class Small: Walking {
             try w.starts("films", at: Walk.chat("bee"), "A chat with its pill and its box", state: "small") { s in s.lacks("Message") ?? w.hides("Look", "More") }
             try w.step("Press the box", "The keyboard, and what was said over it", state: "small") { try w.field("Message").tap() } why: { s in w.app.keyboards.firstMatch.exists ? s.lacks("Bee dance") : "there is no keyboard" }
             try w.starts("", at: Walk.chat("harbor-title"), "A question with three choices", state: "small") { _ in w.hides("Low Water", "The Last Ferry") }
+            // With rows that high SwiftUI has to guess the most about those it hasn't measured
+            try w.starts("films", at: Walk.chat("bee"), letters: "AccessibilityM", "A long chat with larger letters, at its newest") { $0.lacks("The sound is the same as in Draft 1.") ?? $0.still("To the newest") }
+            try w.tapsClock("Its beginning, where it stays") { $0.lacks("Make a short film about", "To the newest") }
             try w.starts("films", at: "#/new", "A new chat, with the keyboard and all that is chosen over it", state: "small") { _ in w.hides("Your computer", "Agent", "Project", "Add photos or files") }
             try w.starts("films", at: "#/computer", "The person's page", state: "small") { $0.lacks("Your computers", "Notify this phone") }
             try w.starts("start", "The first page, with every way to begin", state: "small") { _ in w.hides("Continue with Apple", "Continue with Google", "Continue with GitHub", "Connect without an account", "Look around with an example") }

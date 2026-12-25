@@ -48,15 +48,18 @@ jobs:
         id: compile
         timeout-minutes: 45
         run: ios/dev/ci/build.sh "$RUNNER_TEMP/iphone"
-      # Both end by themselves before that (ios/dev/ci/shared.mjs), so that there is always something to say
+      # Both end by themselves before that (ios/dev/ci/shared.mjs), so that there is always something to say. What isn't as it should be fails the last job and
+      # not the part, so `gh run rerun NUMBER --failed` does again only what never came to its end
       - name: Ways
         if: ${{ matrix.part != 'pictures' }}
+        continue-on-error: true
         timeout-minutes: 60
         env:
           WAYS: ${{ inputs.ways || matrix.part }}
         run: node ios/dev/ci/walk.mjs "$RUNNER_TEMP/iphone" $WAYS
       - name: Pictures
         if: ${{ matrix.part == 'pictures' }}
+        continue-on-error: true
         timeout-minutes: 55
         run: node ios/dev/ci/pictures.mjs "$RUNNER_TEMP/iphone"
       - name: What it found
@@ -72,7 +75,7 @@ jobs:
           retention-days: 3
           compression-level: 1 # the pictures are packed already
 
-  # One page and one folder of all parts. It fails when one of them did, or never came
+  # One page and one folder of all parts. It fails when one of them never came, or when anything that they found isn't as it should be
   all:
     name: Page
     needs: part
@@ -87,6 +90,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Parts
+        id: parts
         env:
           PARTS: ${{ toJSON(needs.part.outputs) }}
         run: node ios/dev/ci/parts.mjs joins "$RUNNER_TEMP/iphone"
@@ -100,17 +104,13 @@ jobs:
           path: ${{ runner.temp }}/iphone/result
           if-no-files-found: error
           retention-days: 3
-      # It is in the same repository as the one above, at the same commit
+          overwrite: true
+      # It is in the same repository as the one above, at the same commit. Until all parts are there each stays a folder of its own
       - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.parts.outputs.whole == 'true' }}
         with:
           name: iphone
           pattern: iphone-*
           delete-merged: true
           retention-days: 3
           compression-level: 1
-      - name: Every part was as it should be
-        if: ${{ !cancelled() }}
-        env:
-          ENDED: ${{ needs.part.result }}
-        run: test "$ENDED" = success

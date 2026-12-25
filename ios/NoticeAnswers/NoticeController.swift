@@ -23,8 +23,6 @@ final class NoticeController: UIViewController, UNNotificationContentExtension {
     /// All of a permission is before the person
     private var seen = false
 
-    private let looked = UILabel()
-
     /// For what the page was drawn. `grown`: how much larger the person's letters are than usual
     private struct Drawn: Equatable { var width, grown: CGFloat, isShort = false }
 
@@ -80,13 +78,6 @@ final class NoticeController: UIViewController, UNNotificationContentExtension {
             whole = room.isWhole
         }
         page?.frame = CGRect(x: 0, y: 0, width: look.width, height: height)
-        let of = window.screen
-        if (looked.text ?? "").count < 9000 { looked.text = (looked.text ?? "") + "[needs \(needs) has \(view.bounds.height) wide \(view.bounds.width) settled \(settled) short \(look.isShort) whole \(whole) asks \(asks) high \(high(window)) grown \(look.grown) screen \(of.bounds) native \(of.nativeBounds) by \(of.nativeScale) main \(UIScreen.main.bounds) window \(window.bounds) scene \(window.windowScene?.coordinateSpace.bounds ?? .zero) way \(window.windowScene?.effectiveGeometry.interfaceOrientation.rawValue ?? -1) class \(traitCollection.verticalSizeClass.rawValue) \(traitCollection.horizontalSizeClass.rawValue) idiom \(traitCollection.userInterfaceIdiom.rawValue) safe \(view.safeAreaInsets) cut \(opened.isCut) kind \(shown.categoryIdentifier)] " }
-        looked.accessibilityLabel = looked.text
-        looked.font = .systemFont(ofSize: 4)
-        looked.frame = CGRect(x: 0, y: 0, width: 60, height: 12)
-        looked.isAccessibilityElement = true
-        if looked.superview == nil { view.addSubview(looked) }
         if preferredContentSize.height != asks { preferredContentSize = CGSize(width: look.width, height: asks) }
         if seen != whole {
             seen = whole
@@ -118,11 +109,12 @@ final class NoticeController: UIViewController, UNNotificationContentExtension {
         return page?.systemLayoutSizeFitting(CGSize(width: look.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height ?? 0
     }
 
-    /// The screen, as the phone is held: on its side, and with an iPad, the shorter one, whatever the screen says of itself
+    /// The screen, as the phone is held: the longer one only for a phone of which iOS says that it stands upright. The size class says nothing of it: a
+    /// notification's page is so low that it is compact on a phone that stands upright too
     private func high(_ window: UIWindow) -> CGFloat {
         let its = window.screen.bounds.size
-        let lies = traitCollection.verticalSizeClass == .compact || window.windowScene?.effectiveGeometry.interfaceOrientation.isLandscape == true
-        return lies || traitCollection.userInterfaceIdiom == .pad ? min(its.width, its.height) : max(its.width, its.height)
+        let stands = traitCollection.userInterfaceIdiom == .phone && window.windowScene?.effectiveGeometry.interfaceOrientation.isPortrait == true
+        return stands ? its.height : min(its.width, its.height)
     }
 
     /// Only as many pixels as are seen: an extension has little memory

@@ -9,12 +9,22 @@ struct ChatScreen: View {
     @State private var to = ScrollPosition(edge: .bottom)
     @State private var atEnd = true
     @State private var byHand = false
+    @State private var moved = ContinuousClock.now
+    @State private var follows = false
     /// How high a picture may be
     @State private var highest: CGFloat = 510
     @Environment(\.accessibilityReduceMotion) private var still
 
-    /// How far down the page can go, and whether its end is seen
-    private struct Reach: Equatable { let end: CGFloat, isEnd: Bool, y: CGFloat, all: String }
+    /// How far down the page can go, how high its frame is, and how it stands to its end
+    private struct Reach: Equatable {
+        enum Its { case at, near, far }
+        let end: CGFloat, frame: CGFloat, its: Its
+        init(_ of: ScrollGeometry) {
+            (end, frame) = (of.contentSize.height + of.contentInsets.bottom, of.containerSize.height)
+            let under = end - of.visibleRect.maxY
+            its = under < 1 ? .at : under < 90 ? .near : .far
+        }
+    }
 
     var body: some View {
         let topic = phone.chat(id)
@@ -26,15 +36,16 @@ struct ChatScreen: View {
         // Opens at the newest and stays with it while text grows; who has scrolled away stays where they are
         .defaultScrollAnchor(.bottom, for: .initialOffset).defaultScrollAnchor(.bottom, for: .sizeChanges).defaultScrollAnchor(.top, for: .alignment)
         .scrollPosition($to).scrolledByHand()
-        .onScrollGeometryChange(for: Reach.self) { Reach(end: $0.contentSize.height + $0.contentInsets.bottom, isEnd: $0.contentSize.height + $0.contentInsets.bottom - $0.visibleRect.maxY < 90, y: $0.contentOffset.y, all: "\($0.contentSize.height) in \($0.containerSize.height), \($0.contentInsets.top) \($0.contentInsets.bottom)") } action: { was, now in
+        .onScrollGeometryChange(for: Reach.self) { Reach($0) } action: { was, now in
             // `.sizeChanges` lets go of the end when a page grows that was higher than the screen already, and knows nothing of a foot that gets higher. While
-            // rows are measured the end moves several times before the page has followed it once, and the page jumps back by itself. So only who scrolls leaves it
-            looksAt("\(id) \(was.end) \(was.isEnd) \(was.y) -> \(now.end) \(now.isEnd) \(now.y) (\(now.all)) atEnd \(atEnd) hand \(byHand) person \(to.isPositionedByUser)")
-            if was.end == now.end, was.isEnd == now.isEnd { return }
-            let scrolls = byHand || now.end == was.end && to.isPositionedByUser
-            if atEnd, !scrolls, now.end != was.end || !now.isEnd { to.scrollTo(edge: .bottom) } else { atEnd = now.isEnd }
+            // rows are measured and while the keyboard comes, the page also jumps away by itself: with what has changed or right after it, and at once. All else
+            // is somebody who scrolls, and not all of them have a hand in it: a tap on the clock, VoiceOver, a keyboard
+            let changes = (now.end, now.frame) != (was.end, was.frame)
+            if changes { moved = .now }
+            let itself = changes || was.its == .at && now.its == .far && moved.duration(to: .now) < .seconds(0.3)
+            if atEnd, !byHand, itself { follow() } else { atEnd = now.its != .far }
         }
-        .onScrollPhaseChange { byHand = $1.byHand; looksAt("phase \($1)") }
+        .onScrollPhaseChange { byHand = $1.byHand }
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .bottomTrailing) {
             if !atEnd {
@@ -54,6 +65,18 @@ struct ChatScreen: View {
         .unseen(unless: topic.chat != nil || topic.error != nil || topic.note != nil, of: phone.whose(id))
         .task(id: topic.items.isEmpty) { await texts.prepare(topic.items.reversed().compactMap { if case .agent(let x) = $0.item { (x.id, x.text) } else { nil } }) }
         .sensoryFeedback(.impact(weight: .light), trigger: draft.sent)
+    }
+
+    /// Stays with the end, and looks once more right after. Not each time that the end moves: the rows that are measured there move it again, and within one update that may
+    /// never come to rest
+    private func follow() {
+        if follows { return }
+        follows = true
+        to.scrollTo(edge: .bottom)
+        Task {
+            follows = false
+            if atEnd, !byHand { to.scrollTo(edge: .bottom) }
+        }
     }
 
     private func toEnd() { withAnimation(still ? nil : .settle) { to.scrollTo(edge: .bottom) } }
@@ -86,15 +109,3 @@ struct ChatScreen: View {
         draft.sent += 1
     }
 }
-
-#if DEBUG
-import Foundation
-private var looked = ""
-func looksAt(_ words: String) {
-    guard let file = ProcessInfo.processInfo.environment["SAMPLE"] else { return }
-    looked += "\(Date.now.timeIntervalSince1970) \(words)\n"
-    try? looked.write(toFile: "\(file)-chat-\(ProcessInfo.processInfo.processIdentifier).txt", atomically: true, encoding: .utf8)
-}
-#else
-func looksAt(_ words: String) {}
-#endif

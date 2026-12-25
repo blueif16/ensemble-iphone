@@ -44,8 +44,20 @@ final class Outside: Walking {
                     guard let one = w.banner(title) else { throw Trouble("no notification came") }
                     one.press(forDuration: 1.5)
                     w.rest(1.5)
-                } why: { s in says.first { !s.has($0) }.map { "“\($0)” isn't there" } }
+                } why: { s in says.first { !s.has($0) && !w.offers($0) }.map { "“\($0)” isn't there" } }
             }
+            // On its side the phone has no room for all that is asked, and what one hasn't seen one can't allow
+            XCUIDevice.shared.press(.home)
+            w.app.activate()
+            try w.step("The phone lies on its side, and the same comes", "It can be refused there, and not allowed", on: w.phone, within: 12) {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                w.rest(1)
+                try w.tell("!ring permission 1")
+                guard let one = w.banner("Summer promo") else { throw Trouble("no notification came") }
+                one.press(forDuration: 1.5)
+                w.rest(2.5)
+            } why: { _ in w.offers("Don't allow") ? w.offers("Allow") ? "“Allow” is there" : nil : "“Don't allow” isn't there" }
+            XCUIDevice.shared.orientation = .portrait
             XCUIDevice.shared.press(.home)
             w.app.activate()
             try w.step("One comes while the phone is locked", "It stands on the lock screen", on: w.phone, within: 15, state: "notice-lock") {

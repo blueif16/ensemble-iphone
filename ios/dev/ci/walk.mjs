@@ -49,6 +49,13 @@ async function serves(udid, at, isOver) {
 
 // ---------- the tests ----------
 
+/** Once, before the first way: a simulator that has just been made may need more than a minute for the first start of an app, which is all that XCTest waits for one */
+async function starts(udid, at) {
+  const bundle = await bundleOf(app);
+  await by.tool("xcrun", ["simctl", "launch", udid, bundle], { most: 240, env: { SIMCTL_CHILD_SAMPLE: join(at, "app") } });
+  await simctl("terminate", udid, bundle);
+}
+
 async function walks({ name, ways }, udid, at) {
   const file = readdirSync(products).find((f) => f.endsWith(".xctestrun"));
   if (!file) throw new Error("Xcode made no test of it (build.sh)");
@@ -80,6 +87,7 @@ for (const [i, device] of DEVICES.entries()) {
   let udid, why;
   try {
     udid = await ready(device, by, app);
+    await starts(udid, at).catch((e) => console.log(`${device.name}, the first start: ${e.message}`));
     await walks(device, udid, at);
   } catch (e) { why = e.message; }
   if (why) console.log(`${device.name}: ${why}`);
