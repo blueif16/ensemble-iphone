@@ -148,4 +148,16 @@ final class Small: Walking {
             try w.press("Connect without an account", "The number, and where to find it", state: "small") { _ in w.hides("Where to find it") }
         }
     }
+
+    /// Both rise in the tray, where one takes the place of the other. By the address, as the pictures are made: a link and a notification go the same way from there
+    @MainActor func testOtherInTray() {
+        Walk(self).goes { w in
+            let flow = "#/run/" + String(repeating: "5a", count: 16) + "%2Fbuilt-in%3Ahyperframes"
+            try w.starts("films", at: flow, "The page that runs the workflow") { $0.lacks("HyperFrames film", "What should it be about?") }
+            for n in 1...20 {
+                try w.step("Open New chat, time \(n)", "After two seconds it is there, and nothing of the workflow's page", within: 0) { try w.tell("#/new"); w.rest(2) } why: { $0.lacks("New chat", "Ask anything") ?? $0.still("What should it be about?") }
+                try w.step("Open the workflow's page again", "And the other way round", within: 0) { try w.tell(flow); w.rest(2) } why: { $0.lacks("HyperFrames film", "What should it be about?") ?? $0.still("Ask anything") }
+            }
+        }
+    }
 }

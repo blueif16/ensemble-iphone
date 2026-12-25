@@ -187,8 +187,9 @@ function scripts(name, left) {
 }
 const few = scripts("page", 0), { PAGES: SOME } = await import(join(few, "pages.mjs"));
 
-// `xcrun simctl` with devices that are there at once. The app is a process that goes to the address in SAMPLE and dies at `dies`; a picture's colour is what it shows
-const xcrun = (at, { dies, stays, misses, slow = 0 }) => `#!${process.execPath}
+// `xcrun simctl` with devices that are there at once. The app is a process that goes to the address in SAMPLE and dies at `dies`; a picture's colour is what it shows.
+// `late`: a page that it draws a second after it has gone there, and that the screen has only another second later
+const xcrun = (at, { dies, stays, misses, late, slow = 0 }) => `#!${process.execPath}
 import { spawn } from "node:child_process";
 import { deflateSync, crc32 } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -209,15 +210,16 @@ else if (does === "ui") writeFileSync(look, a.slice(1).join(" "));
 else if (does === "launch") {
   const said = openSync(a.find((x) => x.startsWith("--stderr=")).slice(9), "w");
   const app = spawn(process.execPath, ["--input-type=module", "-e", \`import { readFileSync, writeFileSync } from "node:fs";
-    let open; setTimeout(() => process.exit(), 60e3); setInterval(() => { let now; try { now = readFileSync(process.env.SAMPLE, "utf8"); } catch { return; } if (!now || now === open) return;
+    let open; const says = (what, its) => writeFileSync(process.env.SAMPLE + what, its); setTimeout(() => process.exit(), 60e3); setInterval(() => { let now; try { now = readFileSync(process.env.SAMPLE, "utf8"); } catch { return; } if (!now || now === open) return;
       if (now === ${JSON.stringify(dies ?? "")} || ${JSON.stringify(dies)} === "all") { console.error("Fatal error: Index out of range"); process.exit(5); }
-      open = now; writeFileSync(process.env.SAMPLE + ".open", now); }, 20);\`],
+      open = now; says(".open", now); if (now !== ${JSON.stringify(late ?? "")}) { says(".shown", now); says(".screen", now); return; }
+      setTimeout(() => { says(".shown", now); setTimeout(() => says(".screen", now), 1000); }, 1000); }, 20);\`],
     { detached: true, stdio: ["ignore", "ignore", said], env: { SAMPLE: process.env.SIMCTL_CHILD_SAMPLE } });
   app.unref();
   appendFileSync(at + "/apps", app.pid + "\\n");
   console.log(a.at(-1) + ": " + app.pid);
 } else if (does === "io") {
-  let open = readFileSync(at + "/" + a[0] + ".at.open", "utf8");
+  let open = readFileSync(at + "/" + a[0] + ".at.screen", "utf8");
   if (open === ${JSON.stringify(stays ?? "")}) open = "#/chats";
   const c = createHash("sha256").update(open + readFileSync(look, "utf8")).digest(), w = 1320, h = 400;
   const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
@@ -272,6 +274,12 @@ describe("the pictures", { concurrency: 3 }, () => {
   test("a page that doesn't show itself but another one is flagged", async () => {
     const { all } = await photograph("stays", { stays: "#/projects" });
     assert.deepEqual(new Set(all.filter((x) => x.same).map((x) => `${x.page} ${x.same}`)), new Set(["projects chats"]));
+  });
+  test("a page that comes late is waited for, also when the app has drawn it and the screen hasn't", async () => {
+    const { all, did } = await photograph("comes late", { late: "#/projects" });
+    assert.equal(did.status, 0, did.stdout + did.stderr);
+    assert.deepEqual(all.filter((x) => x.same), []);
+    assert.match(did.stdout, /^small, light: projects was there after 1\.\d seconds$/m);
   });
   test("without one of the simulators the others are photographed", async () => {
     const { all } = await photograph("misses", { misses: "small" });

@@ -17,6 +17,12 @@ import Observation
     let dock = Dock()
     /// Somebody looks around with an example, over whatever is open here (App/LookingAround.swift)
     var example: Phone?
+    #if DEBUG
+    /// The pages that are drawn, also those under the tray, for who photographs them (App/Sampled.swift)
+    @ObservationIgnored var drawn: Set<Way> = []
+    /// The page in front is, and nothing is left of a tray that was closed
+    var isDrawn: Bool { drawn.contains(here) && (tray != nil || !drawn.contains(where: Self.rises)) }
+    #endif
 
     var here: Way { tray?.last ?? under }
     /// The page under the tray

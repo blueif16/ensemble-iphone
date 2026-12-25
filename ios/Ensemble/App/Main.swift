@@ -103,7 +103,12 @@ extension Ways {
 /// with what that one kept, its draft, its words and what its buttons answer, under the new name.
 struct PageOf: View {
     let way: Way
+    #if DEBUG
+    @Environment(Ways.self) private var ways
+    var body: some View { page.onAppear { ways.drawn.insert(way) }.onDisappear { ways.drawn.remove(way) }.id(way) }
+    #else
     var body: some View { page.id(way) }
+    #endif
 
     @ViewBuilder private var page: some View {
         switch way {

@@ -24,7 +24,7 @@ const all = DEVICES.flatMap(({ folder }) => LOOKS.flatMap((look) =>
 async function photograph({ folder }, udid) {
   const bundle = await bundleOf(app);
   const file = join(out, `${folder}.at`), ended = new Map();
-  let pid, said, inARow = 0;
+  let pid, said, before, inARow = 0;
   const lives = () => {
     try { return !!pid && process.kill(pid, 0); } catch { return false; }
   };
@@ -40,23 +40,28 @@ async function photograph({ folder }, udid) {
   }
 
   async function take({ look, page, address }) {
-    rmSync(`${file}.open`, { force: true });
+    const asked = Date.now();
+    rmSync(`${file}.shown`, { force: true });
     writeFileSync(file, address);
     if (!lives()) await start(look);
-    for (const late = Date.now() + 60e3; !existsSync(`${file}.open`) || readFileSync(`${file}.open`, "utf8") !== address; await sleep(100)) {
+    for (const late = Date.now() + 60e3; !existsSync(`${file}.shown`) || readFileSync(`${file}.shown`, "utf8") !== address; await sleep(100)) {
       if (!lives()) throw gone();
       if (Date.now() > end) throw new Error(LATE);
-      if (Date.now() > late) throw new Error("the app didn't open it within a minute");
+      if (Date.now() > late) throw new Error("the app didn't show it within a minute");
     }
-    // It has come once two pictures are the same. What never rests, as a turning ring, is taken as it is then
+    if (Date.now() > asked + 1000) console.log(`${folder}, ${look}: ${page} was there after ${((Date.now() - asked) / 1000).toFixed(1)} seconds`);
+    // It has come once two pictures are the same, and aren't those of the page before: the screen may be later than the app. What never rests, as a turning
+    // ring, is taken as it is then
     await sleep(400);
     const picture = join(raw, folder, `${page}-${look}.png`);
-    let last, now;
-    for (let n = 0; n < 6 && !(last && last.equals(now)); n++) {
-      if (n) await sleep(200);
+    let last, now, its = 0, old = 0;
+    while (its < 6 && old < 15 && !(its > 1 && last.equals(now))) {
+      if (now) await sleep(200);
       await simctl("io", udid, "screenshot", picture);
       [last, now] = [now, readFileSync(picture)];
+      if (before?.equals(now)) old++; else its++;
     }
+    before = now;
     if (lives()) return createHash("sha256").update(now).digest("hex");
     rmSync(picture);
     throw gone();

@@ -6,7 +6,8 @@ import UserNotifications
 /// program that uses it there as a person does (ios/dev/ci/, ios/Walk/). They start it with SAMPLE=FILE in its environment, and with SCENE for what the
 /// computers have. All else is the app as it is.
 ///
-/// The page it shows is the address that stands in FILE ("#/chats"), and as soon as another stands there, that one; in FILE.open it says which it has opened.
+/// The page it shows is the address that stands in FILE ("#/chats"), and as soon as another stands there, that one; in FILE.open it says which it has opened,
+/// and in FILE.shown which is drawn: with much to do that is a while later.
 /// What begins with "!" is something that happens elsewhere: `!film` the agent at the second film has it ready, `!ring NAME [SECONDS]` a notification comes,
 /// `!run works|yours|over` how an agent stands on the lock screen. In FILE.heard is what the computers were asked, a line each, and in FILE.rings, once
 /// notifications are on, each as Apple would hand it to this phone. An app in a simulator reads and writes the Mac's own disk.
@@ -47,7 +48,7 @@ enum Sampled {
 
     static func follows(_ ways: Ways) async {
         guard let file else { return }
-        var open = ""
+        var open = "", shown = ""
         while !Task.isCancelled {
             if let now = try? String(contentsOfFile: file, encoding: .utf8), now != open, !now.isEmpty {
                 if now.hasPrefix("!") { happens(now.dropFirst().split(separator: " ").map(String.init), file) } else if let way = Way(now) {
@@ -56,6 +57,9 @@ enum Sampled {
                 }
                 open = now
                 try? now.write(toFile: "\(file).open", atomically: true, encoding: .utf8)
+            } else if shown != open, ways.isDrawn {
+                shown = open
+                try? open.write(toFile: "\(file).shown", atomically: true, encoding: .utf8)
             }
             try? await Task.sleep(for: .milliseconds(100))
         }

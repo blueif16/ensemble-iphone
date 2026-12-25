@@ -21,13 +21,7 @@ final class Ways: Walking {
             try w.starts("films", "Three things wait") { $0.lacks("Three things wait for you") }
             try w.turnsNoticesOn()
             try Self.opensBee(w)
-            var notice: XCUIElement?
-            try w.step("Leave the app, and a notification comes about “Night tram”", "It is there", on: w.phone, within: 20) {
-                try w.tell("!ring second 4")
-                XCUIDevice.shared.press(.home)
-                notice = w.banner("Night tram")
-            } why: { _ in notice == nil ? "no notification came" : nil }
-            try w.step("Press the notification", "Now it is the draft of “Night tram”, with its question", within: 15) { notice?.tap() } why: { Self.isTram($0) }
+            try Self.tapsNotice(w, "Now it is the draft of “Night tram”, with its question") { Self.isTram($0) }
             try Self.approvesTram(w)
         }
     }
@@ -41,6 +35,40 @@ final class Ways: Walking {
             try w.press("Look", "It is the draft of “Night tram”, with its question") { Self.isTram($0) }
             try Self.approvesTram(w)
         }
+    }
+
+    /// The other places stay as they were left, but what lay over them doesn't lie over the new page
+    @MainActor func testOtherOverSheet() {
+        Walk(self).goes { w in
+            try w.starts("films", "Three things wait") { $0.lacks("Three things wait for you") }
+            try w.turnsNoticesOn()
+            try w.press("Chats", "All chats") { $0.lacks("Search chats", "Spring promo") }
+            try Self.renamesSpring(w)
+            try Self.tapsNotice(w, "Now it is the draft of “Night tram”, and no sheet lies over it") { $0.still("Sheet Grabber") ?? Self.isTram($0) ?? w.hides("Approve") }
+            try w.starts("films", at: "#/projects", "The projects") { $0.lacks("Acme", "shop") }
+            try w.press("shop", begins: true, "The project, with its files") { $0.lacks("Files", "README.md") }
+            try w.press("README.md", begins: true, "The file in a sheet") { $0.lacks("README.md", "Sheet Grabber") }
+            try w.link(Walk.draft("tram", "film"), "Now it is the draft of “Night tram”, and no sheet lies over it") { $0.still("Sheet Grabber") ?? Self.isTram($0) ?? w.hides("Approve") }
+            try Self.approvesTram(w)
+            try w.starts("films", at: "#/chats", "All chats") { $0.lacks("Search chats", "Spring promo") }
+            try Self.renamesSpring(w)
+            try w.link("#/new", "A new chat, and no other sheet") { $0.still("Sheet Grabber") ?? $0.lacks("Ask anything") ?? w.hides("Add photos or files") }
+        }
+    }
+    @MainActor private static func renamesSpring(_ w: Walk) throws {
+        try w.press("Spring promo", begins: true, for: 1.2, "All that can be done with it") { $0.lacks("Rename") }
+        try w.press("Rename", "Its name in a field, in a sheet") { $0.lacks("Save", "Sheet Grabber") }
+    }
+
+    /// While one is elsewhere, a notification comes about “Night tram”, and one presses it
+    @MainActor private static func tapsNotice(_ w: Walk, _ sees: String, why: (Seen) -> String?) throws {
+        var notice: XCUIElement?
+        try w.step("Leave the app, and a notification comes about “Night tram”", "It is there", on: w.phone, within: 20) {
+            try w.tell("!ring second 4")
+            XCUIDevice.shared.press(.home)
+            notice = w.banner("Night tram")
+        } why: { _ in notice == nil ? "no notification came" : nil }
+        try w.step("Press the notification", sees, within: 15, { notice?.tap() }, why: why)
     }
 
     @MainActor private static func opensBee(_ w: Walk) throws {

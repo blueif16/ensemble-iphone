@@ -8,6 +8,7 @@ export const WAYS = [
   ways("OtherDraftByNotice", "A film's draft is open, and another draft is opened by a notification"),
   ways("OtherDraftByPill", "A film's draft was open, and another draft is opened by the pill at the bottom"),
   ways("OtherChatByLink", "Words are typed in one chat, and another chat is opened by its link"),
+  ways("OtherOverSheet", "A sheet is open in Chats or Projects, and something else is opened by a notification or a link"),
   ways("Film", "Look at what waits, open a film, play it, write a note, send it, approve the next draft"),
   ways("Choice", "Answer a question with a choice"),
   ways("OwnWords", "Answer a question with own words"),
@@ -34,6 +35,7 @@ export const WAYS = [
   states("Order", "What is read out on the main pages, in its order"),
   states("Motion", "Reduce Motion"),
   small("Small", "The main pages on 375 x 667 points"),
+  small("OtherInTray", "The page that runs a workflow is open, and New chat is opened by its address, twenty times"),
 ];
 
 export const STATES = {
