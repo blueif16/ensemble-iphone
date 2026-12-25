@@ -67,7 +67,7 @@ final class Notes {
             }
             return ["words": .string(x.words), "at": x.at.map(JSON.number), "place": place == "" ? nil : place.map(JSON.string)]
         }
-        phone?.outbox.put("step.send", ["chat": .string(chat), "step": .string(step), "version": version.map(JSON.string) ?? .null, "notes": .list(notes)], about: about, list: list)
+        phone?.outbox.put("step.send", ["chat": .string(chat), "step": .string(step), "version": .string(version ?? ""), "notes": .list(notes)], about: about, list: list)
         set(chat, step) { ($0.list, $0.back) = ([], nil) }
     }
 

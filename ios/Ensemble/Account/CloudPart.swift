@@ -22,7 +22,7 @@ struct CloudPart: View {
 }
 
 /// When it goes, how much it is together, and from which computer
-private struct CloudSheet: View {
+struct CloudSheet: View {
     let has: Has
 
     var body: some View {
