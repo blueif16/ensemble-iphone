@@ -11,6 +11,8 @@ struct ChatScreen: View {
     @State private var byHand = false
     @State private var moved = ContinuousClock.now
     @State private var follows = false
+    /// Somebody has set out from the end without a finger
+    @State private var leaves = false
     /// How high a picture may be
     @State private var highest: CGFloat = 510
     @Environment(\.accessibilityReduceMotion) private var still
@@ -39,10 +41,12 @@ struct ChatScreen: View {
         .onScrollGeometryChange(for: Reach.self) { Reach($0) } action: { was, now in
             // `.sizeChanges` lets go of the end when a page grows that was higher than the screen already, and knows nothing of a foot that gets higher. While
             // rows are measured and while the keyboard comes, the page also jumps away by itself: with what has changed or right after it, and at once. All else
-            // is somebody who scrolls, and not all of them have a hand in it: a tap on the clock, VoiceOver, a keyboard
+            // is somebody who scrolls, and not all of them have a hand in it: a tap on the clock, VoiceOver, a keyboard. They leave the end by a little first, which the
+            // page never does by itself, and then come rows that weren't measured, which change the end once more
             let changes = (now.end, now.frame) != (was.end, was.frame)
             if changes { moved = .now }
-            let itself = changes || was.its == .at && now.its == .far && moved.duration(to: .now) < .seconds(0.3)
+            let itself = changes && !leaves || was.its == .at && now.its == .far && moved.duration(to: .now) < .seconds(0.3)
+            if now.its != .near { leaves = false } else if was.its == .at, !changes, !byHand { leaves = true }
             if atEnd, !byHand, itself { follow() } else { atEnd = now.its != .far }
         }
         .onScrollPhaseChange { byHand = $1.byHand }
@@ -75,7 +79,7 @@ struct ChatScreen: View {
         to.scrollTo(edge: .bottom)
         Task {
             follows = false
-            if atEnd, !byHand { to.scrollTo(edge: .bottom) }
+            if atEnd, !byHand, !leaves { to.scrollTo(edge: .bottom) }
         }
     }
 

@@ -57,7 +57,7 @@ final class Outside: Walking {
                 guard let one = w.banner("Summer promo") else { throw Trouble("no notification came") }
                 one.press(forDuration: 1.5)
                 w.rest(2.5)
-            } why: { s in s.lacks("The command is longer than what fits here") ?? (w.offers("Don't allow") ? w.offers("Allow") ? "“Allow” is there" : nil : "“Don't allow” isn't there") }
+            } why: { _ in !w.says("The command is longer than what fits here") ? "it doesn't say that the command is longer" : !w.offers("Don't allow") ? "“Don't allow” isn't there" : w.offers("Allow") ? "“Allow” is there" : nil }
             XCUIDevice.shared.orientation = .portrait
             XCUIDevice.shared.press(.home)
             w.app.activate()

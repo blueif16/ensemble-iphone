@@ -193,9 +193,11 @@ import XCTest
         return all.firstMatch.waitForExistence(timeout: seconds) ? all.firstMatch : nil
     }
 
-    /// Whether a notification that is open has this button. The buttons stand beside its page, and `Seen` ends at that: `snapshot()` leaves out what a person can press
-    /// there, and the description of the same screen has it
-    func offers(_ button: String) -> Bool { phone.debugDescription.split(separator: "\n").contains { $0.contains(" Button, ") && $0.contains("label: '\(button)'") } }
+    /// Whether a notification that is open has this button, or says these words. `Seen` has nothing of it: `snapshot()` ends at the banner behind it, and the
+    /// description of the same screen has all
+    func offers(_ button: String) -> Bool { opened { $0.contains(" Button, ") && $0.contains("label: '\(button)'") } }
+    func says(_ words: String) -> Bool { opened { $0.contains(" StaticText, ") && $0.contains(words) } }
+    private func opened(_ line: (Substring) -> Bool) -> Bool { phone.debugDescription.split(separator: "\n").contains(where: line) }
 
     /// Off, and on again: then the lock screen is there
     func locks() throws {
