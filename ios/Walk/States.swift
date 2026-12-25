@@ -17,7 +17,7 @@ final class States: Walking {
             try w.starts("clear", "Nothing waits, and nobody is at work", state: "inbox-clear") { $0.lacks("Nothing waits for you", "When an agent needs you, you'll find it here.") }
             try w.starts("empty", "The same on a phone whose computer has no chats yet", state: "inbox-empty") { $0.lacks("Nothing waits for you") }
             try w.starts("off", "The computer is off: that it is, and a heron asleep", state: "inbox-asleep") { $0.lacks("Nothing waits for you", "Studio is off or asleep") }
-            try w.starts("long", "A question of many words on the first card", state: "inbox-long") { $0.lacks("The one from the museum's own archive") ?? $0.overlaps("The museum has sent two versions", under: "The film for the opening of the new harbor museum") }
+            try w.starts("long", "A question of many words on the first card", state: "inbox-long") { s in s.lacks("The one from the museum's own archive") ?? w.crowds("The museum has sent two versions", under: "The film for the opening of the new harbor museum", s) }
             try w.starts("agents", "Nothing waits, and a heron flies for each of three agents", state: "inbox-flying") { $0.lacks("Nothing waits for you", "Three agents at work") }
             try w.press("Three agents at work", begins: true, "Who is at work, each with what it does", state: "at-work") { $0.lacks("At work", "Appify launch", "Night tram", "Drawings for the menu") }
         }
@@ -44,6 +44,12 @@ final class States: Walking {
         Walk(self).goes { w in
             try w.starts("agents", at: Walk.chat("appify"), "An agent at work") { $0.lacks("Clip 10 is in work.") }
             try w.press("Clips", begins: true, "Every step, from the one in work on", state: "chat-steps") { $0.lacks("Recordings", "Rough cut", "9 of 14") }
+            try w.starts("films", at: Walk.chat("bee"), "A long chat, at its newest") { $0.lacks("Draft 3 is ready.") ?? $0.still("To the newest") }
+            try w.step("Tap the clock", "Its beginning, where it stays, and a button that leads to the newest", on: w.app) {
+                w.phone.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.03)).tap()
+                w.rest(1.5)
+            } why: { $0.lacks("Make a short film about", "To the newest") }
+            try w.press("To the newest", "The newest again") { $0.lacks("Draft 3 is ready.") ?? $0.still("To the newest") }
             try w.starts("films", at: Walk.chat("spring"), "A chat in which nothing goes on") { $0.lacks("Ideas for the spring promo?") }
             try w.step("Press the box", "The keyboard, and the words over it", state: "chat-keyboard") { try w.field("Message").tap() } why: { s in w.app.keyboards.firstMatch.exists ? s.lacks("Three directions") : "there is no keyboard" }
             try w.starts("", at: Walk.chat("index", on: "7c"), "A chat on the computer that is off, which it says", state: "chat-off") { $0.lacks("Make the index.", "MacBook offline since") }

@@ -16,7 +16,8 @@ struct ChatPill: View {
         case away, post(InboxItem), work(Status)
         var kind: Int { switch self { case .away: 0; case .post: 1; case .work: 2 } }
     }
-    private struct Act { let words: String, main: Bool, does: () -> Void }
+    /// `its`: what it takes back or says. Nothing when it only shows something
+    private struct Act { let words: String, main: Bool, its: String?, does: () -> Void }
 
     var body: some View {
         let over = over
@@ -78,7 +79,8 @@ struct ChatPill: View {
         let open: (() -> Void)? = topic.workflow?.steps.isEmpty == false ? { steps = true } : nil
         if let act = act(st) {
             NowCard(st, open: open) { ring } acts: {
-                if act.main { Button(act.words, action: act.does).buttonStyle(MainButton(low: true)) } else { Button(act.words, action: act.does).buttonStyle(TintedButton(low: true)) }
+                Group { if act.main { Button(act.words, action: act.does).buttonStyle(MainButton(low: true)) } else { Button(act.words, action: act.does).buttonStyle(TintedButton(low: true)) } }
+                    .onceRead(act.its)
             }
         } else { NowCard(st, open: open) { ring } }
     }
@@ -86,17 +88,17 @@ struct ChatPill: View {
     private func act(_ st: Status) -> Act? {
         if let sent = phone.outbox.done(topic.id) {
             guard sent.kept, let entry = sent.entry, entry.went != true else { return nil } // once it was sent it may have arrived
-            return Act(words: W.takeBack, main: false) {
+            return Act(words: W.takeBack, main: false, its: entry.id) {
                 if entry.list != nil { phone.notes.takeBack(entry) }
                 phone.outbox.drop(entry.id)
             }
         }
         guard let button = st.button else { return nil }
         // Also a phone that may only look can look
-        if st.kind == .step, let step = st.waits { return Act(words: button, main: true) { ways.go(.step(chat: topic.id, step: step.id)) } }
+        if st.kind == .step, let step = st.waits { return Act(words: button, main: true, its: nil) { ways.go(.step(chat: topic.id, step: step.id)) } }
         // Once: it is gone until the computer has heard it
         guard let says = st.says, phone.account.may, !phone.outbox.of(topic.id).contains(where: { $0.with["pressed"]?.bool == true && $0.error == nil }) else { return nil }
-        return Act(words: button, main: true) { tell(says) }
+        return Act(words: button, main: true, its: says) { tell(says) }
     }
 
     @ViewBuilder private var list: some View {
@@ -122,7 +124,7 @@ private struct PostPill: View {
         GoesOn(post.status.title, trouble ?? (goes ? "" : post.status.line), in: trouble == nil ? .ink2 : .fail, lines: 3) {
             FixedIcon(.share).foregroundStyle(.ink3).frame(width: Size.ring, height: Size.ring)
         } tail: {
-            if goes, phone.account.may { Button(stopping ? W.stopping : W.stop, action: stop).buttonStyle(TintedButton(low: true)).disabled(stopping) }
+            if goes, phone.account.may { Button(stopping ? W.stopping : W.stop, action: stop).buttonStyle(TintedButton(low: true)).disabled(stopping).onceRead(post.id) }
         }
         .sensoryFeedback(.error, trigger: trouble) { $1 != nil }
     }

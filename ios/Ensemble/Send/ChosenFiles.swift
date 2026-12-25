@@ -25,7 +25,7 @@ struct ChosenFiles: View {
                         }
                         .padding(.horizontal, beside)
                     }
-                    .scrollIndicators(.hidden)
+                    .scrollIndicators(.hidden).scrolledByHand()
                     .onChange(of: bad?.id) { if let bad { withAnimation(.ease) { row.scrollTo(bad.id) } } }
                 }
                 if let why {

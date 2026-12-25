@@ -15,6 +15,8 @@ import Observation
     private(set) var grown: Set<Way> = []
     /// The places' bar, and what falls into its pill
     let dock = Dock()
+    /// Counts what was opened from outside: whatever lies over a page gives way to it (`givesWayToOther`)
+    private(set) var opened = 0
     /// Somebody looks around with an example, over whatever is open here (App/LookingAround.swift)
     var example: Phone?
     #if DEBUG
@@ -57,6 +59,7 @@ import Observation
     ///
     /// Any app and any page can open a link. "Add a device" lets one in as soon as it is open, so from outside it goes only as far as the button for it.
     func open(_ way: Way) {
+        opened += 1
         guard here != way else { return }
         if way == .join { return open(.computer) }
         if Self.rises(way) { return tray = way == .account ? [.computer, way] : [way] }

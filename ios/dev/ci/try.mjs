@@ -9,6 +9,7 @@ import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { only, read } from "./errors.mjs";
 import * as pages from "./pages.mjs";
+import { partsOf } from "./parts.mjs";
 import { walked, why } from "./walked.mjs";
 import { STATES, WAYS } from "./ways.mjs";
 
@@ -36,7 +37,16 @@ test("nothing starts it but a person, and only where it costs nothing", () => {
   const on = /\non:\n((?:  .*\n)+)/.exec(workflow)[1];
   assert.deepEqual(on.match(/^  \w+/gm), ["  workflow_dispatch"]);
   assert.doesNotMatch(workflow, /secrets|github\.token|GITHUB_TOKEN/);
-  assert.match(workflow, /\n    if: \$\{\{ !github\.event\.repository\.private \}\}\n/);
+  // Every job of it, and what others wrote only at the commit that was read
+  assert.equal(workflow.match(/^    if: .*!github\.event\.repository\.private( |$)/gm).length, workflow.match(/^    runs-on: /gm).length);
+  assert.ok(workflow.match(/ uses: .*/g).every((x) => /@[0-9a-f]{40} # v/.test(x)));
+});
+test("every way is in one part of a run, each part is started, and what it found is taken on", () => {
+  const workflow = readFileSync(join(ios, "../.github/workflows/iphone.yml"), "utf8");
+  const [, asked, walk, pictures, all] = /inputs\.ways != '' && '(.+?)' \|\| inputs\.part == 'walk' && '(.+?)' \|\| inputs\.part == 'pictures' && '(.+?)' \|\| '(.+?)'\)/.exec(workflow).map((x) => x.startsWith("[") && JSON.parse(x));
+  assert.deepEqual([asked, walk, pictures, all], [partsOf("all", "Film"), partsOf("walk", ""), partsOf("pictures", ""), partsOf("all", "")]);
+  assert.deepEqual(new Set(WAYS.map((w) => w.part)), new Set(walk));
+  assert.deepEqual([...workflow.matchAll(/^      (\w+): \$\{\{ steps\.said\.outputs\.\1 \}\}$/gm)].map((x) => x[1]).sort(), [...asked, ...all].sort());
 });
 test("the scheme that is built takes in every target of the project", () => {
   const { objects, rootObject } = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(ios, "Ensemble.xcodeproj/project.pbxproj")], { encoding: "utf8" }));
@@ -179,7 +189,7 @@ test("the sample in the Release build stops the run, and so does a search that w
 function scripts(name, left) {
   const few = join(root, `scripts-${name}/ios/dev/ci`);
   mkdirSync(few, { recursive: true });
-  for (const name of ["errors.mjs", "page.mjs", "pictures.mjs", "simulator.mjs", "walk.mjs", "walked.mjs", "ways.mjs"]) copyFileSync(join(here, name), join(few, name));
+  for (const name of ["errors.mjs", "page.mjs", "parts.mjs", "pictures.mjs", "simulator.mjs", "walk.mjs", "walked.mjs", "ways.mjs"]) copyFileSync(join(here, name), join(few, name));
   writeFileSync(join(few, "shared.mjs"), readFileSync(join(here, "shared.mjs"), "utf8").replace(/MOST = [\d.]+;/, `MOST = ${left / 60};`));
   writeFileSync(join(few, "pages.mjs"), Object.entries({ ...pages, PAGES: PAGES.filter((p) => ["inbox", "chats", "projects", "account"].includes(p.name)) })
     .map(([name, its]) => `export const ${name} = ${JSON.stringify(its)};\n`).join(""));
@@ -377,6 +387,43 @@ test("a simulator that gets stuck before the app is in it is started once more",
     assert.equal(did.status, 0, did.stdout + did.stderr);
     assert.match(calls, /^bootstatus had -b$[^]*^shutdown had$[^]*^bootstatus had -b$[^]*^install had /m);
   }
+});
+
+// ---------- the parts together ----------
+
+test("what the parts found is one again, and a part that never came fails it and is named at each of its ways", async () => {
+  const compiled = { errors: [], warnings: [] }, outputs = {};
+  for (const part of ["first", "second", "small"]) {
+    const { at, its } = await goes(`part-${part}`, {}, part);
+    assert.deepEqual(its.map((w) => w.name), WAYS.filter((w) => w.part === part).map((w) => w.name));
+    writeFileSync(join(at, "errors.json"), JSON.stringify(compiled));
+    const file = join(at, "outputs"), did = await start(at, process.execPath, [join(here, "parts.mjs"), "says", at, part], { GITHUB_OUTPUT: file });
+    assert.equal(did.status, 0, did.stderr);
+    outputs[part] = /^\w+=(.+)\n$/.exec(readFileSync(file, "utf8"))[1];
+  }
+  // Two parts put their pictures and what Xcode said into one folder later
+  const files = ["first", "second", "small"].flatMap((part) => readdirSync(join(root, `part-${part}`, "result/walk")));
+  assert.equal(new Set(files).size, files.length);
+  const joins = async (name, env) => {
+    const at = folder(name), did = await start(at, process.execPath, [join(here, "parts.mjs"), "joins", at], env);
+    return { did, all: json(at, "walk.json").all, at };
+  };
+  const whole = await joins("joined", { PART: "walk", PARTS: JSON.stringify(outputs) });
+  assert.equal(whole.did.status, 0, whole.did.stderr);
+  assert.deepEqual(whole.all.map((w) => w.name), WAYS.map((w) => w.name));
+  assert.deepEqual(whole.all.filter(why).map((w) => w.name), ["Choice", "Permission"]);
+  assert.deepEqual(json(whole.at, "errors.json"), compiled);
+  assert.match(readFileSync(join(whole.at, "times"), "utf8"), /^first: Ways \d+\nsecond: Ways \d+\nsmall: Ways \d+\n$/);
+  const some = await joins("one lacks", { PART: "all", PARTS: JSON.stringify({ ...outputs, second: undefined }) });
+  assert.equal(some.did.status, 1);
+  assert.match(some.did.stdout, /nothing came: pictures, second$/m);
+  assert.equal(some.all.length, WAYS.length);
+  assert.ok(some.all.filter((w) => w.part === "second").every((w) => /didn't come to its end/.test(why(w))));
+  const named = await goes("part-asked", {}, "Film");
+  writeFileSync(join(named.at, "outputs"), "");
+  await start(named.at, process.execPath, [join(here, "parts.mjs"), "says", named.at, "asked"], { GITHUB_OUTPUT: join(named.at, "outputs") });
+  const one = await joins("only one", { PART: "all", WAYS: "Film", PARTS: JSON.stringify({ asked: readFileSync(join(named.at, "outputs"), "utf8").trim().slice("asked=".length) }) });
+  assert.deepEqual([one.did.status, one.all.map((w) => w.name)], [0, ["Film"]]);
 });
 
 // ---------- the page ----------

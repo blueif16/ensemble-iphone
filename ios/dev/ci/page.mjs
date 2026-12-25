@@ -15,7 +15,7 @@ const code = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const found = has("errors.json"), pictures = has("pictures.json"), ways = has("walk.json") && walked(has("walk.json"));
 const compiled = found && !found.errors.length;
 // `part`: what this run was asked for, when it isn't all of it
-const part = process.env.PART ?? "all", asked = (which) => part === "all" || part === which;
+const part = process.env.WAYS ? "walk" : (process.env.PART ?? "all"), asked = (which) => part === "all" || part === which;
 const none = (which, what) => (!asked(which) ? `${what} weren't asked for in this run.` : compiled ? `${what} didn't come to their end. The run's log says how far they came.` : `${what} weren't started: the app has to compile first.`);
 
 const there = pictures?.filter((x) => x.file).length;
@@ -92,7 +92,7 @@ ${PAGES.map((page) => row(page, ["light", "dark"])).join("\n")}
 ${PAGES.filter((page) => page.main).map((page) => row(page, ["largest-text"])).join("\n")}`}
 
 <h2 id="time">Time</h2>
-<ul>${(text("times") ?? "").split("\n").filter(Boolean).map((l) => l.split(" ")).map(([what, s]) => `<li>${what}: ${Math.floor(s / 60)} min ${s % 60} s</li>`).join("")}</ul>
+<ul>${(text("times") ?? "").split("\n").filter(Boolean).map((l) => /^(.+) (\d+)$/.exec(l)).map(([, what, s]) => `<li>${what}: ${Math.floor(s / 60)} min ${s % 60} s</li>`).join("")}</ul>
 </html>
 `;
 writeFileSync(join(out, "result/index.html"), html);

@@ -1,4 +1,4 @@
-# The iPhone app compiled by Xcode, used as a person does and photographed in simulators, on one of GitHub's Macs. Nothing starts it by itself, no push either: only somebody by hand.
+# The iPhone app compiled by Xcode, used as a person does and photographed in simulators, on GitHub's Macs. Nothing starts it by itself, no push either: only somebody by hand.
 name: iPhone
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         options: [all, walk, pictures]
         default: all
       ways:
-        description: Only these ways through the app (their names in ios/dev/ci/ways.mjs, with spaces between)
+        description: Only these ways through the app, and nothing else (their names in ios/dev/ci/ways.mjs, with spaces between)
         type: string
         default: ""
 
@@ -23,12 +23,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  iphone:
-    name: Compile, use, photograph
+  part:
+    name: ${{ matrix.part }}
     # Such a Mac is free for a public repository, and costs by the minute in a private one
     if: ${{ !github.event.repository.private }}
+    # Each on a Mac of its own, of which GitHub gives a public repository five at once. What is in each is said in ios/dev/ci/parts.mjs
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.ways != '' && '["asked"]' || inputs.part == 'walk' && '["first", "second", "small"]' || inputs.part == 'pictures' && '["pictures"]' || '["pictures", "first", "second", "small"]') }}
     runs-on: macos-26
-    timeout-minutes: 170
+    timeout-minutes: 120
+    outputs:
+      asked: ${{ steps.said.outputs.asked }}
+      pictures: ${{ steps.said.outputs.pictures }}
+      first: ${{ steps.said.outputs.first }}
+      second: ${{ steps.said.outputs.second }}
+      small: ${{ steps.said.outputs.small }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,27 +48,69 @@ jobs:
         id: compile
         timeout-minutes: 45
         run: ios/dev/ci/build.sh "$RUNNER_TEMP/iphone"
-      # Both end by themselves before that (ios/dev/ci/shared.mjs), so that there is always a page
+      # Both end by themselves before that (ios/dev/ci/shared.mjs), so that there is always something to say
       - name: Ways
-        if: ${{ inputs.part != 'pictures' }}
+        if: ${{ matrix.part != 'pictures' }}
         timeout-minutes: 60
         env:
-          WAYS: ${{ inputs.ways }}
+          WAYS: ${{ inputs.ways || matrix.part }}
         run: node ios/dev/ci/walk.mjs "$RUNNER_TEMP/iphone" $WAYS
       - name: Pictures
-        if: ${{ !cancelled() && steps.compile.outcome == 'success' && inputs.part != 'walk' }}
+        if: ${{ matrix.part == 'pictures' }}
         timeout-minutes: 55
         run: node ios/dev/ci/pictures.mjs "$RUNNER_TEMP/iphone"
-      - name: Page
+      - name: What it found
+        id: said
         if: ${{ !cancelled() }}
-        env:
-          PART: ${{ inputs.part }}
-        run: node ios/dev/ci/page.mjs "$RUNNER_TEMP/iphone"
+        run: node ios/dev/ci/parts.mjs says "$RUNNER_TEMP/iphone" ${{ matrix.part }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: iphone
+          name: iphone-${{ matrix.part }}
           path: ${{ runner.temp }}/iphone/result
           if-no-files-found: error
           retention-days: 3
           compression-level: 1 # the pictures are packed already
+
+  # One page and one folder of all parts. It fails when one of them did, or never came
+  all:
+    name: Page
+    needs: part
+    if: ${{ !cancelled() && !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PART: ${{ inputs.part }}
+      WAYS: ${{ inputs.ways }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parts
+        env:
+          PARTS: ${{ toJSON(needs.part.outputs) }}
+        run: node ios/dev/ci/parts.mjs joins "$RUNNER_TEMP/iphone"
+      - name: Page
+        if: ${{ !cancelled() }}
+        run: node ios/dev/ci/page.mjs "$RUNNER_TEMP/iphone"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone-page
+          path: ${{ runner.temp }}/iphone/result
+          if-no-files-found: error
+          retention-days: 3
+      # It is in the same repository as the one above, at the same commit
+      - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone
+          pattern: iphone-*
+          delete-merged: true
+          retention-days: 3
+          compression-level: 1
+      - name: Every part was as it should be
+        if: ${{ !cancelled() }}
+        env:
+          ENDED: ${{ needs.part.result }}
+        run: test "$ENDED" = success

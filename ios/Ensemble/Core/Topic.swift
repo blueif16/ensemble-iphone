@@ -257,6 +257,8 @@ final class ChatTopic: Identifiable {
     /// The first question or permission that isn't answered
     private(set) var question: Question?
     private(set) var isPermission = false
+    /// More than one question isn't answered
+    private(set) var several = false
     /// When the person last wrote
     private(set) var said: Date?
     /// It isn't there any more, or can't be had
@@ -286,6 +288,7 @@ final class ChatTopic: Identifiable {
         let all = t.state?.items ?? []
         var (chat, workflow): (Chat?, Flow?)
         var (wrote, first, may): (String?, Question?, Question?)
+        var open = 0
         var shown: [Line] = []
         var now: [String: Line] = [:]
         for x in all {
@@ -297,8 +300,12 @@ final class ChatTopic: Identifiable {
                 workflow = workflow ?? f
                 continue
             case .person(let s): wrote = s.at
-            case .question(let q): if q.answered == nil || q.answered == "" { first = first ?? q }
-            case .permission(let q): if q.answered == nil || q.answered == "" { may = may ?? q }
+            case .question(let q):
+                if q.isOpen {
+                    first = first ?? q
+                    open += 1
+                }
+            case .permission(let q): if q.isOpen { may = may ?? q }
             case .agent, .work, .shown, .notice: break
             default: continue
             }
@@ -311,6 +318,7 @@ final class ChatTopic: Identifiable {
         put(\.said, date(wrote))
         put(\.question, first ?? may)
         put(\.isPermission, first == nil && may != nil)
+        put(\.several, open > 1)
         lines = now
         if items.count != shown.count || !zip(items, shown).allSatisfy(===) { items = shown }
         put(\.beside, t.beside(shown.map(\.item), workflow))

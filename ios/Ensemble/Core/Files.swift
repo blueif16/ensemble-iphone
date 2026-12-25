@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Pictures, films and texts of the computers. A picture comes whole and stays on the phone; a film is read in pieces, by the player. While its computer
@@ -5,13 +6,22 @@ import Foundation
 @Observable
 final class Files {
     nonisolated enum Size: String, Sendable { case small, full }
+    /// What was asked for. `version`: the SHA-256 of the file, when this is the file itself and not a smaller picture of it
+    nonisolated struct Got: Sendable {
+        var bytes: Data
+        var version: String?
+    }
+    private final class Held {
+        let its: Got
+        init(_ its: Got) { self.its = its }
+    }
 
     @ObservationIgnored weak var phone: Phone! { didSet { cloud = Cloud(phone.bell) } }
     @ObservationIgnored private(set) var cloud: Cloud!
     /// Pictures on their way, so that two views of one ask once
-    @ObservationIgnored private var coming: [String: Task<Data, any Error>] = [:]
-    @ObservationIgnored private let pictures: NSCache<NSString, NSData> = {
-        let its = NSCache<NSString, NSData>()
+    @ObservationIgnored private var coming: [String: Task<Got, any Error>] = [:]
+    @ObservationIgnored private let pictures: NSCache<NSString, Held> = {
+        let its = NSCache<NSString, Held>()
         its.totalCostLimit = 24 << 20
         return its
     }()
@@ -34,42 +44,51 @@ final class Files {
     /// A picture as its file's bytes: ImageIO makes the picture at the size it is shown. `small` is what a phone needs to show it. `path` may be a
     /// film's with `#t=6.6`: the picture at that second. Throws `Refused`: `away` or `lost` when its computer is off and the cloud hasn't got it
     /// (`whenThere` comes back when that has changed); anything else means that it can't be had.
-    func picture(_ chat: String, _ path: String, _ size: Size = .small) async throws -> Data {
+    func picture(_ chat: String, _ path: String, _ size: Size = .small) async throws -> Got {
         let key = "picture:\(chat)|\(path)|\(size.rawValue)"
         phone.keep.seen.look(key)
-        if let had = pictures.object(forKey: key as NSString) { return had as Data }
+        if let had = pictures.object(forKey: key as NSString) { return had.its }
         #if DEBUG
-        if let drawn { return try drawn(path) ?? { throw Refused(code: "gone") }() }
+        if let drawn { return try Self.got(drawn(path), size) }
         #endif
         let task = coming[key] ?? Task { try await trying(chat, path) { try await load(key, chat, path, size) } }
         coming[key] = task
         defer { if coming[key] == task { coming[key] = nil } }
-        let data = try await task.value
-        pictures.setObject(data as NSData, forKey: key as NSString, cost: data.count)
-        return data
+        let its = try await task.value
+        pictures.setObject(Held(its), forKey: key as NSString, cost: its.bytes.count)
+        return its
     }
 
-    private func load(_ key: String, _ chat: String, _ path: String, _ size: Size) async throws -> Data {
+    #if DEBUG
+    private static func got(_ drawn: Data?, _ size: Size) throws -> Got {
+        guard let drawn else { throw Refused(code: "gone") }
+        return Got(bytes: drawn, version: size == .full ? SHA256.hash(data: drawn).map { String(format: "%02x", $0) }.joined() : nil)
+    }
+    #endif
+
+    private func load(_ key: String, _ chat: String, _ path: String, _ size: Size) async throws -> Got {
+        // What lies in the cloud for a phone is the smaller one, also where the full one was asked for
+        nonisolated func got(_ kept: Kept) -> Got { Got(bytes: kept.bytes, version: size == .full ? kept.file.map(Far.bare) : nil) }
         let kept = await phone.keep.shown(key, as: Kept.self)
         let live = phone.whose(chat).live
         if !live, let copy = cloud.small(chat, path), kept?.copy != copy.told.lies.file, kept == nil || !path.contains("#t=") {
             do {
-                let bytes = try await copy.whole()
-                keep(key, Kept(copy: copy.told.lies.file, bytes: bytes))
-                return bytes
+                let its = Kept(copy: copy.told.lies.file, bytes: try await copy.whole())
+                keep(key, its)
+                return got(its)
             } catch {
                 if kept == nil { throw (error as? Refused)?.code == "damaged" ? error : Refused(code: "away") }
             }
         }
-        if !live, let kept { return kept.bytes }
+        if !live, let kept { return got(kept) }
         let f = try await open(chat, path, size)
         if let kept, kept.file == f.file, kept.bytes.count == f.bytes {
             phone.keep.seen.touch(key, at: milliseconds())
-            return kept.bytes
+            return got(kept)
         }
-        let bytes = try await whole(f)
-        keep(key, Kept(file: f.file, bytes: bytes))
-        return bytes
+        let its = Kept(file: f.file, bytes: try await whole(f))
+        keep(key, its)
+        return got(its)
     }
 
     private func keep(_ key: String, _ its: Kept) { phone.keep.show(key, at: milliseconds(), its) }
@@ -106,16 +125,20 @@ final class Files {
         }
     }
 
-    /// All of a text: the computer's, or its copy while that is away
-    func text(_ chat: String, _ path: String) async throws -> String {
+    /// All of a text: the computer's, or its copy while that is away. And its SHA-256
+    func text(_ chat: String, _ path: String) async throws -> (words: String, version: String?) {
         #if DEBUG
-        if let drawn { return try drawn(path).map { String(decoding: $0, as: UTF8.self) } ?? { throw Refused(code: "gone") }() }
-        #endif
-        let data = try await trying(chat, path) {
-            if !phone.whose(chat).live, let copy = cloud.copy(chat, path) { return try await copy.whole() }
-            return try await whole(open(chat, path))
+        if let drawn {
+            let its = try Self.got(drawn(path), .full)
+            return (String(decoding: its.bytes, as: UTF8.self), its.version)
         }
-        return String(decoding: data.starts(with: [0xef, 0xbb, 0xbf]) ? data.dropFirst(3) : data, as: UTF8.self)
+        #endif
+        let its = try await trying(chat, path) {
+            if !phone.whose(chat).live, let copy = cloud.copy(chat, path) { return Got(bytes: try await copy.whole(), version: Step.some(copy.told.sha256)) }
+            let f = try await open(chat, path)
+            return Got(bytes: try await whole(f), version: Far.bare(f.file))
+        }
+        return (String(decoding: its.bytes.starts(with: [0xef, 0xbb, 0xbf]) ? its.bytes.dropFirst(3) : its.bytes, as: UTF8.self), its.version)
     }
 
     /// Opens a film: out of the cloud when its computer is off or hasn't got it any more.
@@ -233,6 +256,8 @@ final class Film {
     let size: Files.Size
     /// `video/mp4`
     let kind: String
+    /// Its SHA-256
+    let version: String?
     /// How many bytes it has
     let length: Int
     let seconds: Double?
@@ -253,14 +278,14 @@ final class Film {
     @ObservationIgnored private var order: [Int] = []
 
     fileprivate init(_ files: Files, _ chat: String, _ path: String, _ size: Files.Size, _ f: OpenedFile) {
-        (self.files, self.chat, self.path, self.size, self.f) = (files, chat, path, size, f)
+        (self.files, self.chat, self.path, self.size, self.f, version) = (files, chat, path, size, f, Far.bare(f.file))
         (kind, length, seconds, width, height) = (f.kind, f.bytes, f.seconds, f.width, f.height)
     }
 
     fileprivate init(_ files: Files, _ chat: String, _ path: String, _ size: Files.Size, _ copy: Copy) {
         (self.files, self.chat, self.path, self.size) = (files, chat, path, size)
         let told = copy.told
-        (kind, length, seconds, width, height) = (told.kind, told.lies.bytes, told.seconds, told.width, told.height)
+        (kind, version, length, seconds, width, height) = (told.kind, Step.some(told.sha256), told.lies.bytes, told.seconds, told.width, told.height)
         goOn(copy)
     }
 

@@ -44,6 +44,7 @@ struct AddFiles: View {
             for file in files.prefix(left) { add(file.lastPathComponent) { try await OfFiles.bring(file, into: $0) } }
         }
         .shutter(on(.camera)) { add($0, look: .picture, $1) }
+        .givesWayToOther { (shows, why) = (nil, nil) }
         .alert(why?.its ?? "", isPresented: Binding { why != nil } set: { if !$0 { why = nil } }) {
             if why == .camera { Button(W.openSettings, action: openSettings) }
             Button(why == .camera ? W.cancel : W.ok, role: .cancel) {}
@@ -51,7 +52,7 @@ struct AddFiles: View {
     }
 
     private func row(_ words: String, _ icon: AppIcon.Name, _ from: From) -> some View {
-        Button { open(from) } label: { Label { Text(words) } icon: { AppIcon.picture(icon) } }
+        Button { open(from) } label: { Label { Text(words) } icon: { AppIcon.picture(icon, of: words) } }
     }
 
     private func on(_ from: From) -> Binding<Bool> { Binding { shows == from } set: { if !$0, shows == from { shows = nil } } }

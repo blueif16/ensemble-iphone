@@ -65,7 +65,7 @@ struct ShareSheet: View {
             }
             .padding(.horizontal, Space.edge)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.hidden).scrolledByHand()
         .sensoryFeedback(.error, trigger: why) { $1 != nil }
         .onChange(of: why) { if let why { AccessibilityNotification.Announcement(why).post() } }
         if let why { Text(why).type(.small).foregroundStyle(.fail).padding(.horizontal, Space.edge).padding(.top, 6) }

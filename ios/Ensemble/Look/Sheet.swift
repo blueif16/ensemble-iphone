@@ -9,6 +9,7 @@ struct SheetPage<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var height: CGFloat = 0
     @State private var place = ScrollPosition()
+    @Environment(\.dismiss) private var dismiss
 
     init(_ title: String, fits: Bool = false, @ViewBuilder content: () -> Content) { (self.title, self.fits, self.content) = (title, fits, content()) }
 
@@ -28,18 +29,30 @@ struct SheetPage<Content: View>: View {
         } action: { if $1 { place.scrollTo(edge: .top) } }
         .presentationDetents(fits ? [.height(max(height, 1))] : [.medium, .large])
         .presentationDragIndicator(.visible).presentationBackground(.paper).presentationCornerRadius(Radius.card)
+        .givesWayToOther { dismiss() }
     }
 }
 
-/// The buttons at a sheet's or a page's end, under each other and as wide as it: `Ends { Button(…); Button(…) }`
+/// The buttons at a sheet's or a page's end, under each other and as wide as it: `Ends { Button(…); Button(…) }`. A sheet comes up under the finger that opened
+/// it, so they answer once they could be read.
 struct Ends<Buttons: View>: View {
     @ViewBuilder let buttons: Buttons
-    var body: some View { VStack(spacing: Space.card) { buttons }.padding(.horizontal, Space.edge).padding(.top, 24) }
+    var body: some View { VStack(spacing: Space.card) { buttons }.onceRead().padding(.horizontal, Space.edge).padding(.top, 24) }
 }
 
 extension View {
+    /// Whatever lies over a page closes when something is opened from outside, by a notification or a link. The page stays as it was left, in its place, so
+    /// what it has opened would stay too, over the new page.
+    func givesWayToOther(_ close: @escaping () -> Void) -> some View { modifier(GivesWay(close: close)) }
+
     /// Where a link goes, before it is opened: every link in the pages under this asks first. What an agent writes names its links as it likes.
     func asksBeforeLeaving() -> some View { modifier(Leaving()) }
+}
+
+private struct GivesWay: ViewModifier {
+    let close: () -> Void
+    @Environment(Ways.self) private var ways
+    func body(content: Content) -> some View { content.onChange(of: ways.opened) { close() } }
 }
 
 private struct Leaving: ViewModifier {

@@ -38,7 +38,7 @@ struct FileTile: View {
             Button(action: takeOut) {
                 FixedIcon(.close, 14).foregroundStyle(.white).frame(width: 24, height: 24).background(.overPicture, in: .circle).frame(width: Size.touch, height: Size.touch).contentShape(.rect)
             }
-            .buttonStyle(.plain).offset(x: 6, y: -6).accessibilityHidden(true)
+            .buttonStyle(CardButton()).onceRead().offset(x: 6, y: -6).accessibilityHidden(true)
         }
     }
 

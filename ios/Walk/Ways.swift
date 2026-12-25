@@ -53,6 +53,11 @@ final class Ways: Walking {
             try w.starts("films", at: "#/chats", "All chats") { $0.lacks("Search chats", "Spring promo") }
             try Self.renamesSpring(w)
             try w.link("#/new", "A new chat, and no other sheet") { $0.still("Sheet Grabber") ?? $0.lacks("Ask anything") ?? w.hides("Add photos or files") }
+            try w.starts("films", at: "#/chats", "All chats") { $0.lacks("Search chats", "Bee dance") }
+            try w.press("Bee dance", begins: true, "Its chat, with the button that opens the draft") { $0.lacks("Draft 3 is ready.", "Look") }
+            try w.press("Look", "The draft") { $0.lacks("Draft 3", "Approve") }
+            try w.press("Full screen", "The film alone") { s in s.button("Close") ? s.still("Approve") : "there is no “Close”" }
+            try w.link(Walk.draft("tram", "film"), "Now it is the draft of “Night tram”, and the film no longer lies over it") { Self.isTram($0) ?? w.hides("Approve") }
         }
     }
     @MainActor private static func renamesSpring(_ w: Walk) throws {
@@ -111,7 +116,7 @@ final class Ways: Walking {
             }
             try w.looks("The next draft comes by itself", within: 15) { $0.lacks("Is it what you meant?") }
             try w.press("Bee dance", begins: true, "The new draft, and what was said the time before") { $0.lacks("Draft 4", "Is it what you meant?", "Your 1 note on Draft 3", "The sun comes in too late here") }
-            try w.press("Approve", "The computer has the approval, and one thing less waits", within: 12) { s in w.asked("step.approve", ["chat": "bee", "step": "film", "version": "film-v003.mp4@4"]) ?? s.lacks("Two things wait for you") }
+            try w.press("Approve", "The computer has the approval, and one thing less waits", within: 12) { s in w.asked("step.approve", ["chat": "bee", "step": "film", "version": "film-v004.mp4@4"]) ?? s.lacks("Two things wait for you") }
         }
     }
 

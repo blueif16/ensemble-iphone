@@ -31,6 +31,16 @@ struct LinkButton: ButtonStyle {
     }
 }
 
+extension EnvironmentValues {
+    nonisolated private struct IsNew: EnvironmentKey { static let defaultValue = false }
+    /// A button that can be pressed in a moment, and looks so already (`onceRead`)
+    var isNew: Bool {
+        get { self[IsNew.self] }
+        set { self[IsNew.self] = newValue }
+    }
+    fileprivate var looksOn: Bool { isEnabled || isNew }
+}
+
 /// What the buttons are made of. Without a `fill` it is washed.
 struct Pill: View {
     let configuration: ButtonStyle.Configuration
@@ -38,7 +48,7 @@ struct Pill: View {
     var ink: Color = .ink
     var fill: Color?
     var ring: Color?
-    @Environment(\.isEnabled) private var enabled
+    @Environment(\.looksOn) private var enabled
 
     var body: some View {
         PillFace(wide: wide, low: low, ink: enabled ? ink : .ink3, fill: enabled ? fill : nil, ring: ring) { configuration.label }
@@ -116,7 +126,7 @@ struct SendButton: ButtonStyle {
     private struct Disc: View {
         let configuration: ButtonStyle.Configuration
         let quiet: Bool
-        @Environment(\.isEnabled) private var enabled
+        @Environment(\.looksOn) private var enabled
         var body: some View {
             let sends = enabled && !quiet
             configuration.label.foregroundStyle(sends ? Color.onYou : quiet ? .ink : .ink3).frame(width: Size.touch, height: Size.touch)

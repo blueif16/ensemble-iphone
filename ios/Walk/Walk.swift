@@ -267,6 +267,20 @@ import XCTest
         .map { "“\($0)” isn't there to be pressed" }
     }
 
+    /// What stands closer under words than their own lines do, by the letters that are on the screen. Where iOS says that two texts lie has the room in it that their
+    /// letters are drawn in, and a finger's room round a button, so there they overlap though they stand well apart
+    func crowds(_ lower: String, under upper: String, _ seen: Seen) -> String? {
+        guard let above = seen.words(upper), let below = seen.words(lower) else { return seen.lacks(upper, lower) }
+        guard let its = XCUIScreen.main.screenshot().image.cgImage else { return "there is no picture of the screen" }
+        let scale = CGFloat(its.width) / app.frame.width, middle = (above.maxY + below.minY) / 2
+        // At the end of a line may be an icon
+        let left = max(above.minX, below.minX), both = CGRect(x: left, y: above.minY, width: min(above.maxX, below.maxX) - left, height: below.midY - above.minY)
+        let paper = its.paper(in: both.divided(atDistance: both.width / 2, from: .minXEdge).slice.applying(CGAffineTransform(scaleX: scale, y: scale)))
+        guard let i = paper.firstIndex(where: { $0.contains(Int((middle - above.minY) * scale)) }) else { return "“\(lower)” lies on “\(upper)”" }
+        let lines = paper[..<i].dropFirst().map(\.count).max() ?? 0
+        return paper[i].count >= lines ? nil : "“\(lower)” stands \(Int(CGFloat(paper[i].count) / scale)) under “\(upper)”, whose own lines are \(Int(CGFloat(lines) / scale)) apart"
+    }
+
     func field(_ name: String) throws -> XCUIElement {
         let kinds = [XCUIElement.ElementType.textField, .textView, .secureTextField, .searchField].map(\.rawValue)
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@ AND (label == %@ OR placeholderValue == %@)", kinds as NSArray, name, name))
@@ -308,6 +322,23 @@ import XCTest
         guard let data = try? JSONSerialization.data(withJSONObject: its.compactMapValues { $0 }, options: .sortedKeys) else { return }
         lines += String(decoding: data, as: UTF8.self) + "\n"
         try? lines.write(toFile: "\(folder)/\(name).jsonl", atomically: true, encoding: .utf8)
+    }
+}
+
+private extension CGImage {
+    /// Which rows of a part of it have nothing on them, those that follow each other together: a row with letters is dark and light, one of paper is all the same
+    func paper(in part: CGRect) -> [Range<Int>] {
+        let part = part.integral, (wide, high) = (Int(part.width), Int(part.height))
+        guard let its = cropping(to: part), let page = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return [] }
+        page.draw(its, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        guard let dots = page.data?.assumingMemoryBound(to: UInt8.self) else { return [] }
+        var all: [Range<Int>] = []
+        for y in 0..<high {
+            let row = UnsafeBufferPointer(start: dots + y * wide, count: wide)
+            if row.max()! - row.min()! > 60 { continue }
+            if all.last?.upperBound == y { all[all.count - 1] = all.last!.lowerBound..<y + 1 } else { all.append(y..<y + 1) }
+        }
+        return all
     }
 }
 
@@ -370,10 +401,11 @@ class Walking: XCTestCase {
     func lacks(_ words: String...) -> String? { words.first { !has($0) }.map { "“\($0)” isn't there. On the screen: \(short)" } }
     /// What should be gone
     func still(_ words: String...) -> String? { words.first(where: has).map { "“\($0)” is still there" } }
-    /// What lies over something that should stand above it. Of what is so called in several places it is the smallest one, the words themselves
+    /// Where words lie: of what is so called in several places it is the smallest one, the words themselves
+    func words(_ name: String) -> CGRect? { all.filter { $0.says.contains(name) }.map(\.at).min { $0.width * $0.height < $1.width * $1.height } }
+    /// What lies over something that should stand above it
     func overlaps(_ lower: String, under upper: String) -> String? {
-        let its = [upper, lower].map { name in all.filter { $0.says.contains(name) }.map(\.at).min { $0.width * $0.height < $1.width * $1.height } }
-        guard let above = its[0], let below = its[1] else { return lacks(upper, lower) }
+        guard let above = words(upper), let below = words(lower) else { return lacks(upper, lower) }
         return below.minY >= above.maxY - 1 ? nil : "“\(lower)” begins at \(Int(below.minY)), and “\(upper)” ends at \(Int(above.maxY))"
     }
     /// Where something can be pressed that has this in its name: of several the one nearest to the middle, over which nothing of the page lies

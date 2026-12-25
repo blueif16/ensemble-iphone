@@ -150,6 +150,7 @@
 				Look/IconPaths.swift,
 				Look/MarkPaths.swift,
 				Look/Marks.swift,
+				Look/OnceRead.swift,
 				Look/Space.swift,
 				Look/Type.swift,
 				Phone/TwoTone.swift,

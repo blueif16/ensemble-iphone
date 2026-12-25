@@ -1,5 +1,5 @@
 // Uses the app in a simulator as a person does: starts the tests of ios/Walk/ and does for them what only the Mac can. It takes OUT/sim, which build.sh has
-// made:   node ios/dev/ci/walk.mjs OUT [WAY…]      WAY: names of ways.mjs, none means all
+// made:   node ios/dev/ci/walk.mjs OUT [WAY…]      WAY: names of ways.mjs or of a part of them (first, second, small), none means all
 // OUT/walk.json is all that they have written down, OUT/result/walk their pictures and what Xcode said. walked.mjs makes the page of it. It ends with 1 when
 // a way didn't work or the app ended.
 import { spawn } from "node:child_process";
@@ -11,9 +11,9 @@ import { WAYS } from "./ways.mjs";
 
 const [out, ...names] = process.argv.slice(2), from = Date.now(), end = from + WALKS * 60e3, by = tools(end), { simctl } = by;
 const app = appIn(out), products = join(out, "sim/Build/Products"), result = join(out, "result/walk");
-const strange = names.filter((n) => !WAYS.some((w) => w.name === n));
+const strange = names.filter((n) => !WAYS.some((w) => w.name === n || w.part === n));
 if (strange.length) throw new Error(`no such way: ${strange.join(", ")} (ios/dev/ci/ways.mjs)`);
-const asked = WAYS.filter((w) => !names.length || names.includes(w.name));
+const asked = WAYS.filter((w) => !names.length || names.includes(w.name) || names.includes(w.part));
 
 // What these use of what a new simulator does by itself: the lock screen, widgets, what an agent does there, the photos, the controls (without
 // `siriactionsd` WidgetKit ends the extension that has them), the microphone
@@ -52,7 +52,8 @@ async function serves(udid, at, isOver) {
 async function walks({ name, ways }, udid, at) {
   const file = readdirSync(products).find((f) => f.endsWith(".xctestrun"));
   if (!file) throw new Error("Xcode made no test of it (build.sh)");
-  const log = join(result, `${name}.txt`);
+  // The parts' folders become one
+  const log = join(result, `${name}, ${[...new Set(ways.map((w) => w.part))].join(" and ")}.txt`);
   const its = spawn("xcodebuild", ["test-without-building", "-xctestrun", join(products, file), "-destination", `platform=iOS Simulator,id=${udid}`, "-resultBundlePath", `${at}.xcresult`,
     "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "420", "-maximum-test-execution-time-allowance", "420",
     ...ways.map((w) => `-only-testing:EnsembleWalk/${w.in}/test${w.name}`)],

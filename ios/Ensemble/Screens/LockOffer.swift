@@ -22,7 +22,7 @@ struct LockOffer: View {
                 Button(W.notNow) { lock.offered() }
                 Button(W.showIt, action: shows)
             }
-            .buttonStyle(TintedButton(wide: true)).disabled(turning).padding(.horizontal, Space.beside)
+            .buttonStyle(TintedButton(wide: true)).disabled(turning).onceRead().padding(.horizontal, Space.beside)
         }
         .padding(.bottom, Space.beside)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // all of it stays on the screen, over the places

@@ -42,15 +42,16 @@ enum AppIcon {
         return all
     }
 
-    private static var pictures: [Name: Image] = [:]
-    /// The same as a picture, for the system's menus, which draw no shapes: `Label { Text(words) } icon: { AppIcon.picture(.photo) }`
-    static func picture(_ name: Name) -> Image {
-        if let picture = pictures[name] { return picture }
-        let sheet = ImageRenderer(content: FixedIcon(name, 20).foregroundStyle(.black))
-        sheet.scale = 3
-        guard let its = sheet.cgImage else { return Image(size: .zero) { _ in } }
-        let picture = Image(decorative: its, scale: 3).renderingMode(.template)
-        pictures[name] = picture
-        return picture
+    private static var pictures: [Name: CGImage] = [:]
+    /// The same as a picture, for a row of the system's menus, which draw no shapes: `Label { Text(words) } icon: { AppIcon.picture(.photo, of: words) }`.
+    /// With a picture that says it is only decoration the menu hides the whole row from VoiceOver, so it says the row's words
+    static func picture(_ name: Name, of words: String) -> Image {
+        if pictures[name] == nil {
+            let sheet = ImageRenderer(content: FixedIcon(name, 20).foregroundStyle(.black))
+            sheet.scale = 3
+            pictures[name] = sheet.cgImage
+        }
+        guard let its = pictures[name] else { return Image(size: .zero) { _ in } }
+        return Image(its, scale: 3, label: Text(words)).renderingMode(.template)
     }
 }

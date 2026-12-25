@@ -1,14 +1,15 @@
 // The ways through the app that a program goes as a person would, and the states that it photographs on them. The ways are tests of ios/Walk/ by the same
 // names (`in` is their class there), and a state is what `state:` says there. walk.mjs starts them, walked.mjs puts them on the page.
-const way = (its) => (name, words) => ({ in: its, name, words });
-const [ways, states, outside, small] = ["Ways", "States", "Outside", "Small"].map(way);
+// `part`: which of the Macs that work at the same time goes it (parts.mjs). Those of the iPhone 17 Pro are in two parts that take about as long.
+const way = (its, part) => (name, words) => ({ in: its, part, name, words });
+const ways = way("Ways", "first"), states = way("States", "second"), small = way("Small", "small"), [outside, further] = ["first", "second"].map((part) => way("Outside", part));
 
 export const WAYS = [
   ways("OtherDraftByLink", "A film's draft is open, and another draft is opened by its link"),
   ways("OtherDraftByNotice", "A film's draft is open, and another draft is opened by a notification"),
   ways("OtherDraftByPill", "A film's draft was open, and another draft is opened by the pill at the bottom"),
   ways("OtherChatByLink", "Words are typed in one chat, and another chat is opened by its link"),
-  ways("OtherOverSheet", "A sheet is open in Chats or Projects, and something else is opened by a notification or a link"),
+  ways("OtherOverSheet", "A sheet or a film on the whole screen is open in Chats or Projects, and something else is opened by a notification or a link"),
   ways("Film", "Look at what waits, open a film, play it, write a note, send it, approve the next draft"),
   ways("Choice", "Answer a question with a choice"),
   ways("OwnWords", "Answer a question with own words"),
@@ -18,10 +19,10 @@ export const WAYS = [
   ways("SearchAndStop", "Search a chat, and stop one that works"),
   ways("LookAround", "Look around without a computer"),
   ways("SignIn", "The sign-in page up to Apple's sheet, and the page for the number"),
-  outside("LockScreen", "Switch the lock screen on, and see an agent there and in the Dynamic Island"),
+  further("LockScreen", "Switch the lock screen on, and see an agent there and in the Dynamic Island"),
   ways("Account", "The account's page, as far as deleting asks once more"),
-  outside("Notices", "Switch notifications on, and open them with their buttons"),
-  outside("Share", "Share a photo from Photos"),
+  further("Notices", "Switch notifications on, and open them with their buttons"),
+  further("Share", "Share a photo from Photos"),
   outside("Widgets", "Put the widget on the home screen"),
   outside("Control", "Put the control into Control Center"),
   outside("Speaking", "Speak a note"),

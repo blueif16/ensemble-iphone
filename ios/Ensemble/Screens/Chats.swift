@@ -31,7 +31,7 @@ struct ChatsScreen: View {
                 }
             }
         }
-        .listStyle(.plain).scrollContentBackground(.hidden).background(.paper).scrollDismissesKeyboard(.immediately)
+        .listStyle(.plain).scrollContentBackground(.hidden).background(.paper).scrollDismissesKeyboard(.immediately).scrolledByHand()
         .animation(still ? nil : .settle, value: phone.chats.map(\.id)).animation(still ? nil : .settle, value: phone.chats.filter(\.pinned).map(\.id))
         .chatActs(acts)
         .root()
@@ -118,7 +118,7 @@ private struct WaitsRow: View {
         ListRow(entry.wrote, phone.outbox.says(entry), in: phone.outbox.isBad(entry) ? .fail : .ink2, lines: 3) {
             FixedIcon(entry.what == "workflow.run" ? .flow : .chat).foregroundStyle(.ink3).frame(width: Size.ring, height: Size.ring)
         } tail: {
-            Button(W.remove) { phone.outbox.drop(entry.id) }.buttonStyle(LinkButton())
+            Button(W.remove) { phone.outbox.drop(entry.id) }.buttonStyle(LinkButton()).onceRead(entry.id)
         }
     }
 }

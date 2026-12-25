@@ -208,6 +208,9 @@ nonisolated enum W {
     static let worked = "What the agent did"
     static let toEnd = "To the newest"
     static let ownAnswer = "Type your own answer"
+    /// Over what is written, when a question stands there that it doesn't answer; and when the one that it was to answer has gone
+    static let asMessage = "This goes out as a message and doesn't answer the question."
+    static let questionOver = "The question you were answering isn't open any more. This goes out as a message."
     static let submit = "Submit answer"
     static let answered = "Answered"
     static let emptyChat = "Send a message to start the conversation."
@@ -391,10 +394,10 @@ nonisolated enum W {
     static let exampleAsks = "Which title should I put on the poster?"
     static let newChatHint = "Start a new chat"
     static let lockScreen = "Show agents on the lock screen"
-    static let lockBody = "While an agent works, you see there what it does and how far it is, also when the \(device) is locked. Apple learns when your agents work and for how long, and when it's your turn or an agent has stopped. It can't read what they work on."
+    static let lockBody = "While an agent works, you see there what it does and how far it is, also when the \(device) is locked. Apple and our service learn how many agents you have at work, when and for how long, and when something about their work changes, it's your turn or an agent has stopped. They can't read what the agents work on."
     static let lockRefused = "Live Activities are turned off for \(PRODUCT). Turn them on in this \(device)'s Settings, then come back."
     static let lockAsk = "See this on the lock screen?"
-    static let lockAskBody = "Then you don't have to open \(PRODUCT) to see how far it is. Apple learns when your agents work and for how long, and when it's your turn or an agent has stopped. It can't read what they work on."
+    static let lockAskBody = "Then you don't have to open \(PRODUCT) to see how far it is. Apple and our service learn how many agents you have at work, when and for how long, and when something about their work changes, it's your turn or an agent has stopped. They can't read what the agents work on."
     static let showIt = "Show it"
     static let keepFor = "Keep chats and pictures"
     static func days(_ k: Int) -> String { n(k, "day") }

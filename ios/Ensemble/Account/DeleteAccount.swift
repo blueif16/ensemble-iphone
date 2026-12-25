@@ -25,7 +25,7 @@ struct DeleteAccount: View {
                             Text(signedIn.leaving == .deletes ? A.deleting : A.delete)
                         }
                     }
-                    .buttonStyle(TintedButton(wide: true, danger: true)).disabled(signedIn.leaving != nil)
+                    .buttonStyle(TintedButton(wide: true, danger: true)).disabled(signedIn.leaving != nil).onceRead()
                 }
             }
             .padding(.horizontal, Space.edge).asWideAsText()

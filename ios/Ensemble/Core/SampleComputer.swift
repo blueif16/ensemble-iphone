@@ -139,7 +139,9 @@ final class SamplePlace {
         }
         after(chat, ends ? "Writing it down" : "Reading your notes") {
             if ends { return $0.says("It is in the project's folder.") }
-            let next = Round(version: "\(last.show ?? id)@\(step.rounds.count + 1)", show: last.show, look: "Is it what you meant?", picture: last.picture, seconds: last.seconds, at: Sample.ago(0), worked: 200)
+            // The file of the next draft has the next number in its name, where names have one
+            let show = last.show.map { had in Kinds.draft(had).map { had.replacing("-v00\($0).", with: "-v00\($0 + 1).") } ?? had }
+            let next = Round(version: "\(show ?? id)@\(step.rounds.count + 1)", show: show, look: "Is it what you meant?", picture: last.picture, seconds: last.seconds, at: Sample.ago(0), worked: 200)
             $0.chat.workflow!.steps[k].rounds.append(next)
             $0.waits = .step(StepWaits(id: "\(chat)/\(id)", chat: chat, title: $0.chat.title, step: id, workflow: $0.chat.workflow, picture: next.picture, seconds: next.seconds, at: next.at ?? ""))
             $0.says("The next draft is ready.")

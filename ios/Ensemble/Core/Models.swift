@@ -90,6 +90,8 @@ nonisolated struct Question: Codable, Hashable, Sendable, Identifiable {
     var answered: String?
     var workflow: Flow?
     var at: String?
+
+    var isOpen: Bool { answered == nil || answered == "" }
 }
 
 /// What the person, the agent or the computer said

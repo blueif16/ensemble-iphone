@@ -20,6 +20,7 @@ struct OutRow: View {
                     HStack(spacing: Space.beside) { acts }
                 }
             }
+            .onceRead(entry.id + (bad ? " bad" : ""))
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -28,8 +29,8 @@ struct OutRow: View {
         if phone.outbox.isBad(entry) {
             // What it was for isn't there any more: sending it again changes nothing
             if !phone.outbox.left(entry), entry.error?.code != "gone" { Button(W.tryAgain) { phone.outbox.again(entry.id) }.buttonStyle(LinkButton(small: true)) }
-            // What was chosen isn't lost with it
-            if entry.files != nil { Button(W.takeBack, action: takeBack).buttonStyle(LinkButton(small: true)) } else {
+            // What was chosen isn't lost with it, nor an answer that came too late
+            if entry.files != nil || entry.isAnswer && entry.error?.code == "gone" { Button(W.takeBack, action: takeBack).buttonStyle(LinkButton(small: true)) } else {
                 Button(W.remove) { phone.outbox.drop(entry.id) }.buttonStyle(LinkButton(small: true))
             }
         } else if phone.outbox.isHere(entry) {
@@ -43,6 +44,16 @@ struct OutRow: View {
             draft.again(words)
             if let files = entry.files, let chat = entry.with["chat"]?.string { phone.parcels.again(files, in: "with:\(chat)") }
         }
+        // An answer goes back to where it was written: into the box, or on the question's card. Into the box too when that isn't open any more
+        if entry.isAnswer, let chat = entry.with["chat"]?.string, let request = entry.with["request"]?.string {
+            let topic = phone.chat(chat), wasInBox = entry.with["words"] != nil && !topic.several
+            if !wasInBox, let question = topic.asks(request) { phone.keep[typed: "answer:\(request)"] = JSON(encoding: question.given(entry.with)) } else { draft.again(entry.wrote, as: .answer(request)) }
+        }
         phone.outbox.drop(entry.id)
     }
+}
+
+private extension Entry {
+    /// It answers a question, and not with one press alone
+    var isAnswer: Bool { what == "chat.answer" && with["choice"] == nil }
 }

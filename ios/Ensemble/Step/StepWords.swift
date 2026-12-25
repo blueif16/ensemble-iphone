@@ -109,7 +109,7 @@ struct StepWords: View {
         let own = notes.filter { StepDesk.line($0.place) != nil && ($0.of?.isEmpty != false || $0.of == version) }, others = notes.filter { note in !own.contains { $0.id == note.id } }
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(others) { note in NoteRow(desk: desk, note: note) { opens(note) }.padding(.horizontal, Space.edge) }
-            TextPage(chat: desk.chat, path: path, notes: own, at: StepDesk.line(desk.notes.writing?.place), title: desk.review == nil ? nil : $title, onnote: opens, ontap: desk.takesNotes && desk.isLatest ? { line, quote in desk.begin(place: "\(path)#L\(line)", quote: quote) } : nil)
+            TextPage(chat: desk.chat, path: path, notes: own, at: StepDesk.line(desk.notes.writing?.place), title: desk.review == nil ? nil : $title, came: { desk.shown(path, $0) }, onnote: opens, ontap: desk.takesNotes && desk.isLatest ? { line, quote in desk.begin(place: "\(path)#L\(line)", quote: quote) } : nil)
                 .id("\(path)|\(version ?? "")").padding(.top, Space.inside)
         }
     }

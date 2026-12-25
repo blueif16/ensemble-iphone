@@ -5,6 +5,8 @@ struct PicturesFull: View {
     let chat: String
     let paths: [String]
     @Binding var at: Int
+    /// This one was seen in its full size, and is this file: its SHA-256
+    var shows: (_ path: String, _ version: String?) -> Void = { _, _ in }
     let close: () -> Void
     @State private var isNear = false
 
@@ -14,7 +16,7 @@ struct PicturesFull: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
                     ForEach(paths.indices, id: \.self) { i in
-                        Near(chat: chat, path: paths[i], isNear: $isNear, inFront: i == at).containerRelativeFrame([.horizontal, .vertical]).accessibilityLabel(W.ofMany(i + 1, paths.count))
+                        Near(chat: chat, path: paths[i], isNear: $isNear, inFront: i == at, shows: shows).containerRelativeFrame([.horizontal, .vertical]).accessibilityLabel(W.ofMany(i + 1, paths.count))
                     }
                 }
                 .scrollTargetLayout()
@@ -37,6 +39,8 @@ private struct Near: View {
     let chat, path: String
     @Binding var isNear: Bool
     let inFront: Bool
+    let shows: (String, String?) -> Void
+    @State private var version: String?
     @State private var scale: CGFloat = 1
     @State private var shift = CGSize.zero
     @State private var room = CGSize.zero
@@ -47,7 +51,7 @@ private struct Near: View {
     private static let most: CGFloat = 6
 
     var body: some View {
-        Picture(chat: chat, path: path, size: .full, fills: false, says: true, zoom: scale > 1.2 ? 3 : 1) { size = $0 }
+        Picture(chat: chat, path: path, size: .full, fills: false, says: true, zoom: scale > 1.2 ? 3 : 1, came: { size = $0 }, shows: { version = $0 })
             .scaleEffect(scale).offset(shift)
             .contentShape(.rect)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { room = $0 }
@@ -56,6 +60,8 @@ private struct Near: View {
             .simultaneousGesture(pinch)
             .onChange(of: scale > 1) { if inFront { isNear = scale > 1 } }
             .onChange(of: inFront) { if !inFront { (scale, shift) = (1, .zero) } }
+            // The ones beside it are made ready too, and weren't seen by that
+            .onChange(of: inFront ? version : nil, initial: true) { if inFront, version != nil { shows(path, version) } }
     }
 
     private var tap: some Gesture {

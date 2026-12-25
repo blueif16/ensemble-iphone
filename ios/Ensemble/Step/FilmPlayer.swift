@@ -16,6 +16,8 @@ final class FilmPlayer {
     /// The same as the person reads it, so that the words change ten times a second and not with each picture
     private(set) var clock: String
     private(set) var size: CGSize?
+    /// Which file it is that is shown: its SHA-256
+    private(set) var version: String?
     private(set) var plays = false
     /// The player has the film, so there is something of its own to draw
     private(set) var isOpen = false
@@ -100,7 +102,7 @@ final class FilmPlayer {
     }
 
     private func take(_ its: Film) {
-        film = its
+        (film, version) = (its, its.version)
         if let s = its.seconds, s > 0 { total = s }
         if let w = its.width, let h = its.height, w > 0, h > 0 { size = CGSize(width: w, height: h) }
         (broken, isAway) = (nil, false)

@@ -23,6 +23,8 @@ final class NoticeController: UIViewController, UNNotificationContentExtension {
     /// All of a permission is before the person
     private var seen = false
 
+    private let looked = UILabel()
+
     /// For what the page was drawn. `grown`: how much larger the person's letters are than usual
     private struct Drawn: Equatable { var width, grown: CGFloat, isShort = false }
 
@@ -78,6 +80,13 @@ final class NoticeController: UIViewController, UNNotificationContentExtension {
             whole = room.isWhole
         }
         page?.frame = CGRect(x: 0, y: 0, width: look.width, height: height)
+        let of = window.screen
+        if (looked.text ?? "").count < 9000 { looked.text = (looked.text ?? "") + "[needs \(needs) has \(view.bounds.height) wide \(view.bounds.width) settled \(settled) short \(look.isShort) whole \(whole) asks \(asks) high \(high(window)) grown \(look.grown) screen \(of.bounds) native \(of.nativeBounds) by \(of.nativeScale) main \(UIScreen.main.bounds) window \(window.bounds) scene \(window.windowScene?.coordinateSpace.bounds ?? .zero) way \(window.windowScene?.effectiveGeometry.interfaceOrientation.rawValue ?? -1) class \(traitCollection.verticalSizeClass.rawValue) \(traitCollection.horizontalSizeClass.rawValue) idiom \(traitCollection.userInterfaceIdiom.rawValue) safe \(view.safeAreaInsets) cut \(opened.isCut) kind \(shown.categoryIdentifier)] " }
+        looked.accessibilityLabel = looked.text
+        looked.font = .systemFont(ofSize: 4)
+        looked.frame = CGRect(x: 0, y: 0, width: 60, height: 12)
+        looked.isAccessibilityElement = true
+        if looked.superview == nil { view.addSubview(looked) }
         if preferredContentSize.height != asks { preferredContentSize = CGSize(width: look.width, height: asks) }
         if seen != whole {
             seen = whole

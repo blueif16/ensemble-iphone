@@ -30,7 +30,7 @@ struct Asking: View {
             if let detail = question.detail, !detail.isEmpty { Detail(words: detail).padding(.bottom, Space.card) }
             // A phone that may only look can still open the chat and read the whole command
             Group {
-                if may { MayIt(question: question, chat: chat, sent: sent) } else { AnswerIt(question, chat: chat, writes: from != nil || !question.inBox, phone: phone, sent: sent) }
+                if may { MayIt(question: question, chat: chat, sent: sent) } else { AnswerIt(question, chat: chat, writes: from != nil || !question.inBox || phone.chat(chat).several, phone: phone, sent: sent) }
             }
             .disabled(!phone.account.may)
         }
@@ -51,6 +51,12 @@ nonisolated extension Question {
     var ownWords: Bool { own_words || choices.isEmpty }
     /// An own answer is typed in the chat's message box: to one question alone, and never a secret, which is kept nowhere
     var inBox: Bool { ownWords && more.isEmpty && !secret }
+    /// What there is to read before it is answered. All else of it can change while it stands
+    var asked: Question {
+        var its = self
+        (its.title, its.workflow, its.at) = (nil, nil, nil)
+        return its
+    }
 
     /// The command that answers it, by each question's id
     func answer(_ given: [String: Given], in chat: String) -> JSON {
@@ -60,6 +66,15 @@ nonisolated extension Question {
             command["answers"] = .object(Dictionary(uniqueKeysWithValues: zip(all, got).map { q, g in (q.id, .list(g.said.isEmpty ? g.choices.map(JSON.string) : [.string(g.said)])) }))
         } else if !got[0].said.isEmpty { command["words"] = .string(got[0].said) } else { command["choice"] = .string(got[0].choices[0]) }
         return command
+    }
+    /// What was given in a command that `answer` made
+    func given(_ command: JSON) -> [String: Given] {
+        if let words = command["words"]?.string { return [id: Given(words: words)] }
+        if let choice = command["choice"]?.string { return [id: Given(choices: [choice])] }
+        return Dictionary(uniqueKeysWithValues: all.map { q in
+            let its = command["answers"]?[q.id]?.list?.compactMap(\.string) ?? []
+            return (q.id, its.allSatisfy { c in q.choices.contains { $0.id == c } } ? Given(choices: its) : Given(words: its[0]))
+        })
     }
     /// The same as it is read, a line for each
     func said(_ given: [String: Given]) -> String {
@@ -87,10 +102,13 @@ private struct MayIt: View {
     @Environment(Phone.self) private var phone
 
     var body: some View {
-        ForEach(question.choices.indices, id: \.self) { i in
-            let one = question.choices[i]
-            if i == 0 { Button(one.label) { give(one) }.buttonStyle(MainButton(wide: true)) } else { Button(one.label) { give(one) }.buttonStyle(TintedButton(wide: true)) }
+        VStack(spacing: Space.card) {
+            ForEach(question.choices.indices, id: \.self) { i in
+                let one = question.choices[i]
+                if i == 0 { Button(one.label) { give(one) }.buttonStyle(MainButton(wide: true)) } else { Button(one.label) { give(one) }.buttonStyle(TintedButton(wide: true)) }
+            }
         }
+        .onceRead(question.asked)
     }
 
     private func give(_ one: Choice) {
@@ -133,6 +151,7 @@ private struct AnswerIt: View {
             if let trouble { Text(trouble).type(.small).foregroundStyle(.fail) }
         }
         .animation(.ease, value: ready)
+        .onceRead(question.asked)
         .onChange(of: given) { if !secret { phone.keep[typed: "answer:\(question.id)"] = JSON(encoding: given.mapValues { Given(words: $0.said, choices: $0.choices) }) } }
     }
 
@@ -161,6 +180,7 @@ private struct Part: View {
     let question: Question
     let writes: Bool
     @Binding var given: Given
+    @Environment(Phone.self) private var phone
     @FocusState private var writing: Bool
 
     var body: some View {
@@ -191,6 +211,8 @@ private struct Part: View {
         }
         .focused($writing).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 56).washed(in: shape)
         .overlay { if !given.said.isEmpty { shape.strokeBorder(.youInk, lineWidth: 2) } }.contentShape(shape).onTapGesture { writing = true }
+        // Writing in it answers nothing yet, and the keyboard moves it: what holds the buttons back for a moment would take the keyboard away again
+        .environment(\.isEnabled, phone.account.may)
     }
 }
 

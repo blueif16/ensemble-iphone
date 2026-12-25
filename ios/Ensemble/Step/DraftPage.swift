@@ -132,6 +132,7 @@ private struct DraftFilm: View {
         }
         .cover($full, from: "film", in: space) { if let film { FilmFull(film: film, poster: desk.face, desk: desk) { full = false }.onDisappear { if full { film.rest() } } } }
         .onAppear(perform: begin)
+        .onChange(of: film?.version) { desk.shown(path, film?.version) }
         .onDisappear { if !full { film?.rest() } }
     }
 

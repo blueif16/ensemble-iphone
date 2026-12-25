@@ -40,7 +40,7 @@ struct PicturesView: View {
                 }
             } else { Color.clear.frame(height: 12) }
         }
-        .cover($full, from: "pictures", in: space) { PicturesFull(chat: desk.chat, paths: paths, at: turned) { full = false } }
+        .cover($full, from: "pictures", in: space) { PicturesFull(chat: desk.chat, paths: paths, at: turned, shows: desk.shown) { full = false } }
     }
 }
 

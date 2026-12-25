@@ -172,7 +172,7 @@ private struct KeepSheet: View {
             pick()
             dismiss()
         } label: { ItemRow(words, about: about, icon: picked ? .check : nil) }
-            .buttonStyle(RowButton()).accessibilityAddTraits(picked ? .isSelected : [])
+            .buttonStyle(RowButton()).onceRead().accessibilityAddTraits(picked ? .isSelected : [])
     }
 }
 

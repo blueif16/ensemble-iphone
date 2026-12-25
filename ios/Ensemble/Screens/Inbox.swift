@@ -93,6 +93,7 @@ private struct Waits: View {
             .background(alignment: .top) { Sky(.behind).offset(y: -edges.top) }
             .animation(.rise, value: all.map(\.id))
         }
+        .scrolledByHand()
         .background(.paper)
         .root()
     }
@@ -268,7 +269,7 @@ private struct GoesOut: View {
         .sensoryFeedback(.error, trigger: trouble) { $1 != nil }
     }
 
-    private var button: some View { Button(stopping ? W.stopping : W.stop, action: stop).buttonStyle(TintedButton(low: !first)).disabled(stopping) }
+    private var button: some View { Button(stopping ? W.stopping : W.stop, action: stop).buttonStyle(TintedButton(low: !first)).disabled(stopping).onceRead(x.id) }
 
     private func open() { if let way = x.way { ways.go(way) } }
     private func stop() {

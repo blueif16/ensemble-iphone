@@ -18,8 +18,6 @@ final class StepDesk {
     private(set) var came = false
     /// What went out from here and isn't in the computer's state yet
     private(set) var sent: Sent?
-    /// Another draft has just come under the thumb: until a moment has gone by, Approve doesn't answer
-    private(set) var calm = false
     /// The picture in front, of several
     var picture: String?
     /// Counts what went out, for the touch that answers it
@@ -32,6 +30,8 @@ final class StepDesk {
     let saying: Saying
 
     @ObservationIgnored private var opened = false
+    /// The SHA-256 of a review's file as this page has shown it. By now another may lie there
+    @ObservationIgnored private var saw: String?
     /// Where a film goes on when the person changes from one draft to another
     @ObservationIgnored private(set) var second: Double?
     /// Whether the film in front was begun, and its second
@@ -87,11 +87,6 @@ final class StepDesk {
             let same = s.rounds.first { $0.version == was.version(front) }
             if same != nil, began() || !notes.list.isEmpty || notes.writing != nil || saying.now != nil, notes.back == nil { came = true }
             front = came ? same : last
-            calm = true
-            Task {
-                try? await Task.sleep(for: .seconds(1))
-                calm = false
-            }
         } else {
             front = s.rounds.first { $0.version == s.version(front) } ?? last
         }
@@ -143,6 +138,8 @@ final class StepDesk {
     /// The picture in front is the one that is chosen
     var chooses: Bool { step?.ask == "choose" && pictured != nil }
     var takesNotes: Bool { phone.account.may && step?.status == .waiting && !gone && !sending }
+    /// This file was shown, and it was this one: its SHA-256, when it was the file itself and not a smaller picture of it
+    func shown(_ path: String, _ version: String?) { if let version, path == review?.path { saw = version } }
     /// The computer it is on
     var its: Computer { phone.whose(review == nil ? chat : id) }
 
@@ -253,13 +250,14 @@ final class StepDesk {
 
     // ---------- answering ----------
 
-    /// What an answer is about: the draft that was in front when the button was pressed, and its picture. The draft of a step that shows nothing is the empty text
-    struct Pressed { fileprivate let version, name: String, picture: String? }
+    /// What an answer is about: the draft that was in front when the button was pressed, and its picture; of a review which file was shown. The draft of a step that
+    /// shows nothing is the empty text
+    struct Pressed { fileprivate let version, name: String, picture, file: String? }
 
     /// Does this once the last words are in that were said. Another draft may come before that. It isn't what the person answered, so the answer goes
     /// out for the one that was, and the computer refuses it
     func press(_ act: @escaping (Pressed) -> Void) {
-        let its = Pressed(version: step?.version(front) ?? "", name: name(), picture: pictured)
+        let its = Pressed(version: step?.version(front) ?? "", name: name(), picture: pictured, file: saw)
         saying.then { act(its) }
     }
 
@@ -302,13 +300,13 @@ final class StepDesk {
     func gotIt() { change { $0.back = nil } }
 
     /// The answer to a review, with the notes as its words. True when the page has done what it is for: the answer has arrived, or is kept on the phone
-    func answer(_ approved: Bool) async -> Bool {
+    func answer(_ approved: Bool, _ its: Pressed) async -> Bool {
         guard let review, !sending, !gone else { return false }
-        let words = Reviewed.words(notes.list), live = its.live
+        let words = Reviewed.words(notes.list), live = self.its.live
         (sending, problem) = (true, nil)
         answers += 1
         let entry = phone.outbox.put(
-            "window.answer", ["id": .string(id), "answer": Reviewed.answer(review, approved: approved, words: words)],
+            "window.answer", ["id": .string(id), "answer": Reviewed.answer(review, approved: approved, words: words, version: its.file)],
             said: [approved ? "\(W.approve): \(Reviewed.name(review.path))" : "", words].filter { !$0.isEmpty }.joined(separator: "\n"), chat: review.thread_id)
         if live {
             phone.outbox.inFront = entry.id

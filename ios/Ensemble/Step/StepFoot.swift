@@ -20,7 +20,7 @@ struct StepFoot: View {
     @ViewBuilder private func acts(_ foot: StepDesk.Foot) -> some View {
         switch foot {
         case .answer: answer
-        case .kept(_, _, let entry): if let entry { Beside { Button { desk.takeBack(entry) } label: { Half(W.takeBack) }.buttonStyle(TintedButton()) } }
+        case .kept(_, _, let entry): if let entry { Beside { Button { desk.takeBack(entry) } label: { Half(W.takeBack) }.buttonStyle(TintedButton()).onceRead(entry.id) } }
         case .newer(_, _, let button, let film): Beside { Button { desk.show(desk.step?.round) } label: { Half(button, film ? .play : nil) }.buttonStyle(MainButton()) }
         case .state(let st, let next):
             if let next, let button = st.button { Beside { Button { ways.go(.step(chat: desk.chat, step: next)) } label: { Half(button) }.buttonStyle(MainButton()) } }
@@ -32,18 +32,21 @@ struct StepFoot: View {
 
     // ---------- the answer ----------
 
+    /// What the buttons are about. The pictures of a draft may change while it stays the same one
+    private struct InFront: Equatable { let version: String?, subject: StepDesk.Subject }
+
     @ViewBuilder private var answer: some View {
         let k = desk.notes.list.count, saying = desk.saying, speaks = desk.takesVoice, under = text.isAccessibilitySize
         // Several web pages are chosen between on the computer: from here the agent gets words
-        let approves = (desk.review?.pages.count ?? 0) < 2
+        let approves = (desk.review?.pages.count ?? 0) < 2, inFront = InFront(version: desk.front?.version, subject: desk.subject)
         HStack(spacing: 0) {
             Beside(under: under) {
                 Button { desk.begin() } label: { Half(desk.step?.ask == "answer" ? W.answer : W.writeNote) }.buttonStyle(GlassButton()).givesWay(to: saying)
                 if speaks, !under { SayButton(saying, .foot) }
                 Group {
-                    if k > 0 { Button { desk.press(sends) } label: { Half(W.sendNotes(k)) }.buttonStyle(MainButton()) } else if desk.chooses {
-                        Button { unlessSaid { desk.choose($0); leaves() } } label: { Half(W.thisOne) }.buttonStyle(MainButton()).disabled(desk.calm)
-                    } else if approves { Button { unlessSaid(approve) } label: { Half(W.approve) }.buttonStyle(MainButton()).disabled(desk.calm) }
+                    if k > 0 { Button { desk.press(sends) } label: { Half(W.sendNotes(k)) }.buttonStyle(MainButton()).onceRead(inFront) } else if desk.chooses {
+                        Button { unlessSaid { desk.choose($0); leaves() } } label: { Half(W.thisOne) }.buttonStyle(MainButton()).onceRead(inFront)
+                    } else if approves { Button { unlessSaid(approve) } label: { Half(W.approve) }.buttonStyle(MainButton()).onceRead(inFront) }
                 }
                 .givesWay(to: saying)
             }
@@ -57,18 +60,18 @@ struct StepFoot: View {
     private func unlessSaid(_ act: @escaping (StepDesk.Pressed) -> Void) { desk.press { if desk.notes.list.isEmpty { act($0) } } }
 
     private func sends(_ its: StepDesk.Pressed) {
-        if desk.review != nil { return answers(false) }
+        if desk.review != nil { return answers(false, its) }
         desk.send(its)
         leaves()
     }
     private func approve(_ its: StepDesk.Pressed) {
-        if desk.review != nil { return answers(true) }
+        if desk.review != nil { return answers(true, its) }
         Task { if await desk.approve(its, went: leaves) { say(W.approvedSoon) } }
     }
-    private func answers(_ approved: Bool) {
+    private func answers(_ approved: Bool, _ pressed: StepDesk.Pressed) {
         let its = desk.its
         Task {
-            guard await desk.answer(approved) else { return }
+            guard await desk.answer(approved, pressed) else { return }
             say(!its.live ? W.reviewKept(its.called) : approved ? W.approvedSoon : W.answeredSoon)
             leaves()
         }
@@ -117,7 +120,7 @@ private struct NoteBox: View {
                 HStack(spacing: Space.edge) {
                     Button(W.cancel) { desk.close(drop: true) }
                     Spacer(minLength: 0)
-                    if old { Button(W.remove) { remove(note) } }
+                    if old { Button(W.remove) { remove(note) }.onceRead(note.id) }
                 }
                 .buttonStyle(LinkButton()).padding(.horizontal, 4).dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }

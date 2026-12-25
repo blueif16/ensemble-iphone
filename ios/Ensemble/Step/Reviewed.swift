@@ -27,20 +27,21 @@ nonisolated enum Reviewed {
         .joined(separator: "\n")
     }
 
-    static func answer(_ review: Review, approved: Bool, words: String, now: Double = milliseconds()) -> JSON {
+    /// `version`: the SHA-256 of the file that the person saw, where they were shown the file itself
+    static func answer(_ review: Review, approved: Bool, words: String, version: String? = nil, now: Double = milliseconds()) -> JSON {
         let line = words.replacingOccurrences(of: "\n", with: " ")
         let anchor: JSON = ["status": "document", "lines": .null, "quote": "", "heading_path": .list([])]
         let comment: JSON = ["id": "c1", "body": .string(words), "state": "open", "new": true, "anchor": anchor, "addressed": .null]
         var feedback: JSON = [
-            "kind": "review", "review_id": .null, "file": .string(review.path), "verdict": approved ? "approved" : "changes_requested", "why": .string(review.why), "version": .null, "baseline": .null,
+            "kind": "review", "review_id": .null, "file": .string(review.path), "verdict": approved ? "approved" : "changes_requested", "why": .string(review.why), "version": version.map(JSON.string) ?? .null, "baseline": .null,
             "changed_blocks": 0, "removed_blocks": 0, "comments": .list(words.isEmpty ? [] : [comment]), "at_ms": .number(now.rounded(.down)),
         ]
-        var markdown = "# Review of \(name(review.path)): \(approved ? "approved" : "changes requested")\n\n- File: \(review.path)\n- Changed blocks: 0, removed: 0\n"
+        var markdown = "# Review of \(name(review.path)): \(approved ? "approved" : "changes requested")\n\n- File: \(review.path)\n\(version.map { "- Version: \($0)\n" } ?? "")- Changed blocks: 0, removed: 0\n"
         if !words.isEmpty { markdown += "\n## Comments\n\n- **c1** (whole document, new): \(line)\n" }
         // Web pages to choose from (agent-api `pages::Answer`). They don't stand here side by side, so the phone answers in words only.
         if review.pages.count > 1 {
             markdown = "# Review of \(review.pages.count) pages: none chosen\n\n- Asked: \(review.why)\n- Pages: \(review.pages.joined(separator: ", "))\n- They said: \(line)\n"
-            (feedback["comments"], feedback["pages"], feedback["chosen"], feedback["words"]) = (.list([]), .list(review.pages.map(JSON.string)), .null, .string(words))
+            (feedback["comments"], feedback["pages"], feedback["chosen"], feedback["words"], feedback["version"]) = (.list([]), .list(review.pages.map(JSON.string)), .null, .string(words), .null)
         }
         return ["Ok": ["feedback": feedback, "markdown": .string(markdown), "exit_code": .number(approved && review.pages.count < 2 ? 0 : 1)]]
     }

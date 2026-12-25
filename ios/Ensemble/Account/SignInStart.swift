@@ -163,7 +163,8 @@ struct StartLeaf<Content: View>: View {
         Paper {
             VStack(alignment: .leading, spacing: 0) {
                 if let before { Text(before).type(.body).foregroundStyle(colour).padding(.bottom, 12) }
-                Heading(title)
+                // The page that has a bar is the one with a keyboard, and what is under its field needs the room
+                Heading(title, barred ? .title : .screen)
                 if let lead { Text(lead).type(.body).foregroundStyle(.ink2).padding(.top, 12) }
                 content
             }

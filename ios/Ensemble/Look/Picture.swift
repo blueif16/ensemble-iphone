@@ -14,6 +14,8 @@ struct Picture: View {
     var words: String?
     var zoom: CGFloat = 1
     var came: ((CGSize?) -> Void)?
+    /// It is there, and is this file: its SHA-256, when it is the file itself (`size: .full`)
+    var shows: ((String?) -> Void)?
 
     @Environment(Phone.self) private var phone
     @Environment(\.displayScale) private var scale
@@ -58,6 +60,7 @@ struct Picture: View {
                 waits = false
                 withAnimation(shown == nil ? .ease : nil) { shown = Shown(image: image.image, of: key) }
                 came?(image.own)
+                shows?(image.version)
                 return
             } catch let e as Refused where e.code == "away" || e.code == "lost" {
                 waits = true
@@ -79,7 +82,8 @@ private enum Pictures {
         let image: CGImage
         /// How large the file's picture is
         let own: CGSize
-        init(_ image: CGImage, _ own: CGSize) { (self.image, self.own) = (image, own) }
+        let version: String?
+        init(_ image: CGImage, _ own: CGSize, _ version: String?) { (self.image, self.own, self.version) = (image, own, version) }
     }
     private static let held: NSCache<NSString, Held> = {
         let cache = NSCache<NSString, Held>()
@@ -96,18 +100,18 @@ private enum Pictures {
     }
 
     // Only as many pixels as are seen
-    @concurrent nonisolated private static func decode(_ data: Data, _ room: Picture.Room, fills: Bool) async throws -> Held {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-              let its = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any], var width = its[kCGImagePropertyPixelWidth] as? CGFloat, var height = its[kCGImagePropertyPixelHeight] as? CGFloat,
+    @concurrent nonisolated private static func decode(_ its: Files.Got, _ room: Picture.Room, fills: Bool) async throws -> Held {
+        guard let source = CGImageSourceCreateWithData(its.bytes as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let about = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any], var width = about[kCGImagePropertyPixelWidth] as? CGFloat, var height = about[kCGImagePropertyPixelHeight] as? CGFloat,
               width > 0, height > 0 else { throw Refused(code: "failed") }
         // From the fifth on it lies on its side in the file
-        if let turned = its[kCGImagePropertyOrientation] as? Int, turned > 4 { swap(&width, &height) }
+        if let turned = about[kCGImagePropertyOrientation] as? Int, turned > 4 { swap(&width, &height) }
         let (wide, high) = (CGFloat(room.width) / width, CGFloat(room.height) / height)
         let most = max(width, height) * min(1, fills ? max(wide, high) : min(wide, high))
         let how: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                     kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: Int(most.rounded(.up))]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, how as CFDictionary) else { throw Refused(code: "failed") }
-        return Held(image, CGSize(width: width, height: height))
+        return Held(image, CGSize(width: width, height: height), its.version)
     }
 }
 

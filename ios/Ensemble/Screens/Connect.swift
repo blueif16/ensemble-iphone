@@ -90,7 +90,8 @@ struct ConnectScreen: View {
                     Button(isGoing ? W.connecting : W.codeYes, action: begin).buttonStyle(MainButton(wide: true))
                     Button(has.isEmpty ? W.cancel : W.codeNo(has), action: leave).buttonStyle(TintedButton(wide: true))
                 }
-                .disabled(isGoing)
+                // Another link may have brought another one meanwhile
+                .onceRead(code).disabled(isGoing)
             }
         case .trouble(let code, let words):
             let (title, body) = Self.trouble(code, words, offline: phone.isOffline)
@@ -208,8 +209,11 @@ struct NumberField: View {
                 Text(says.words).type(.body).foregroundStyle(says.wrong ? Color.fail : .ink2).accessibilityAddTraits(.updatesFrequently)
             }
             if says.again { Button(W.tryAgain) { own.again ? send() : again() }.buttonStyle(MainButton(wide: true)).padding(.vertical, 8) }
-            if CodeCamera.works { Button(W.useCamera, action: camera).buttonStyle(LinkButton()) }
-            Button(W.numberWhere) { withAnimation(.settle) { shows.toggle() } }.buttonStyle(LinkButton())
+            // Beside each other where they fit: under them is the keyboard
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) { links }
+                VStack(alignment: .leading, spacing: 0) { links }
+            }
             if shows {
                 ForEach(W.howToNumber.indices, id: \.self) { i in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -223,6 +227,11 @@ struct NumberField: View {
         }
         .sensoryFeedback(.error, trigger: says) { $1.wrong }
         .task { if writes { focused = true } }
+    }
+
+    @ViewBuilder private var links: some View {
+        if CodeCamera.works { Button(W.useCamera, action: camera).buttonStyle(LinkButton()) }
+        Button(W.numberWhere) { withAnimation(.settle) { shows.toggle() } }.buttonStyle(LinkButton())
     }
 
     private var field: some View {

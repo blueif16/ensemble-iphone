@@ -29,7 +29,7 @@ struct FilmLayer: UIViewRepresentable {
 extension View {
     /// Over everything, grown out of the thing with this name (`grows`)
     func cover<Over: View>(_ on: Binding<Bool>, from name: String, in space: Namespace.ID, @ViewBuilder _ over: @escaping () -> Over) -> some View {
-        fullScreenCover(isPresented: on) { over().navigationTransition(.zoom(sourceID: name, in: space)) }
+        fullScreenCover(isPresented: on) { over().navigationTransition(.zoom(sourceID: name, in: space)).givesWayToOther { on.wrappedValue = false } }
     }
     /// The page at `way` comes out of the picture that says it grows into it, and goes back into it; without a space it is pushed as any other
     @ViewBuilder func grown(_ way: Way, in space: Namespace.ID?) -> some View {
