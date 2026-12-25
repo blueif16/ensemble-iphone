@@ -106,12 +106,17 @@ import XCTest
     }
 
     /// Presses the middle of what has this in its name, wherever that is drawn. XCTest says of nothing on a page of iOS's own inside another app that it can be
-    /// pressed, and that is how the photos and the apps one shares with are shown
-    func touches(_ kind: XCUIElement.ElementType, _ name: String, in other: XCUIApplication? = nil, within seconds: Double = 20) throws {
+    /// pressed, and that is how the photos and the apps one shares with are shown. `past`: buttons that lead there, wherever one of them comes up
+    func touches(_ kind: XCUIElement.ElementType, _ name: String, in other: XCUIApplication? = nil, past: [String] = [], within seconds: Double = 20) throws {
         let at = other ?? app
         var was: CGRect?, found: CGRect?
         _ = until(seconds) {
-            let now = (try? Seen(at))?.place(of: kind, name)
+            let seen = try? Seen(at)
+            if let first = past.first(where: { seen?.button($0) == true }) {
+                at.buttons[first].tap()
+                return false
+            }
+            let now = seen?.place(of: kind, name)
             if now != nil, now == was { found = now }
             was = now
             return found != nil

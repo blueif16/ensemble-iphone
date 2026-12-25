@@ -105,6 +105,9 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           overwrite: true
+      # GitHub's list of a run's folders has a new one only after a while: a page that was a second old was left out of the one folder and stayed beside it
+      - run: sleep 20
+        if: ${{ !cancelled() && steps.parts.outputs.whole == 'true' }}
       # It is in the same repository as the one above, at the same commit. Until all parts are there each stays a folder of its own
       - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.parts.outputs.whole == 'true' }}

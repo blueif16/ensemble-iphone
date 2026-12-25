@@ -82,8 +82,8 @@ final class Outside: Walking {
                 let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
                 try w.step("Open Photos, and a photo in it", "A button that shares it", on: photos, within: 20) {
                     photos.launch()
-                    for words in ["Continue", "Not Now", "Get Started"] where photos.buttons[words].waitForExistence(timeout: 4) { photos.buttons[words].tap() }
-                    try w.touches(.image, "Photo", in: photos)
+                    // What is new in it stands before them sooner or later
+                    try w.touches(.image, "Photo", in: photos, past: ["Continue", "Not Now", "Get Started"], within: 32)
                 } why: { s in s.button("Share") ? nil : "there is no “Share”" }
                 try w.step("Press “Share”, and go through the apps", "Ensemble is among them", on: photos) {
                     try w.find("Share", in: photos).tap()
@@ -119,11 +119,16 @@ final class Outside: Walking {
                     w.rest(1)
                     w.phone.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Ensemble' AND elementType IN %@", [XCUIElement.ElementType.cell, .button, .staticText].map(\.rawValue) as NSArray)).firstMatch.tap()
                 } why: { $0.lacks("What waits for you") }
-                try w.step("Add it", "How much waits, on the home screen", on: w.phone, within: 12, state: "widget-home") {
+                try w.step("Add it", "It is on the home screen, and says where one learns what waits", on: w.phone, within: 12) {
                     try w.touches(.button, "Add Widget", in: w.phone)
                     w.rest(1.5)
                     if let done = try? w.find("Done", in: w.phone, within: 3) { done.tap() }
-                } why: { $0.lacks("What waits for you") ?? $0.still("Add Widget", "Search Widgets") }
+                } why: { $0.lacks("Open Ensemble to see what waits") ?? $0.still("Add Widget", "Search Widgets") }
+                try w.step("Open Ensemble, and go home again", "How much waits", on: w.phone, within: 15, state: "widget-home") {
+                    w.app.activate()
+                    w.rest(4)
+                    XCUIDevice.shared.press(.home)
+                } why: { $0.lacks("Three things wait for you") }
             }
             w.cannot("widget-lock", "Not tried: iOS adds one only in its own editor of the lock screen. Look on a real phone.")
         }
